@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cờ Tỷ Phú Vĩnh Phát – Bản Hugo Cổ Điển</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23dc2626'/><text x='16' y='22' text-anchor='middle' font-size='15' font-weight='900' fill='%23fef08a'>VP</text></svg>" />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Printed physical board styling (authentic bright paper look regardless of host dark/light mode) */
+    .vp-board-wrap {
+      background: #fdfbf5;
+      color: #1a1a1a;
+      border: 3px solid #2b2620;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+    }
+    .vp-board-grid {
+      display: grid;
+      grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
+      grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #f9f7f0;
+      position: relative;
+      user-select: none;
+    }
+    .vp-cell {
+      border: 1px solid #3c3833;
+      position: relative;
+      background: #ffffff;
+      color: #18181b;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .vp-cell:hover {
+      background: #fffbeb;
+      z-index: 6;
+      box-shadow: inset 0 0 0 2px #d97706;
+    }
+    .vp-cell.active-highlight {
+      box-shadow: inset 0 0 0 3px #ef4444, 0 0 14px rgba(239, 68, 68, 0.45);
+      z-index: 8;
+    }
+    .vp-cell.mortgaged-cell {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f3f4f6,
+        #f3f4f6 4px,
+        #e5e7eb 4px,
+        #e5e7eb 8px
+      );
+    }
+
+    /* Color bars oriented inward toward the board center */
+    .vp-cell-left { flex-direction: row-reverse; }
+    .vp-cell-right { flex-direction: row; }
+    .vp-cell-top { flex-direction: column-reverse; }
+    .vp-cell-bottom { flex-direction: column; }
+
+    .vp-bar-h {
+      height: 22%;
+      min-height: 11px;
+      width: 100%;
+      border-bottom: 1px solid #3c3833;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 1px;
+      flex-shrink: 0;
+    }
+    .vp-cell-top .vp-bar-h {
+      border-bottom: none;
+      border-top: 1px solid #3c3833;
+    }
+    .vp-bar-v {
+      width: 22%;
+      min-width: 11px;
+      height: 100%;
+      border-right: 1px solid #3c3833;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 1px;
+      flex-shrink: 0;
+    }
+    .vp-cell-left .vp-bar-v {
+      border-right: none;
+      border-left: 1px solid #3c3833;
+    }
+
+    .vp-cell-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 3px 2px;
+      text-align: center;
+      line-height: 1.08;
+      min-width: 0;
+      min-height: 0;
+    }
+    .vp-cell-name {
+      font-weight: 800;
+      font-size: clamp(7.5px, 0.85vw, 10.5px);
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      word-break: break-word;
+    }
+    .vp-cell-price {
+      font-weight: 700;
+      font-size: clamp(7.5px, 0.8vw, 10px);
+      color: #374151;
+    }
+
+    /* Corner cells */
+    .vp-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: center;
+      padding: 5px 4px 4px;
+      background: #fffdf7;
+    }
+    .vp-corner .vp-pawns-layer {
+      align-items: flex-end;
+      padding-bottom: 4px;
+    }
+
+    /* Board Center */
+    .vp-center {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f8f5ec 100%);
+      border: 1.5px solid #3c3833;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+    .vp-deck-chance {
+      position: absolute;
+      bottom: 12%;
+      left: 8%;
+      width: 22%;
+      aspect-ratio: 1.55 / 1;
+      background: #dc2626;
+      border: 2px solid #991b1b;
+      border-radius: 5px;
+      transform: rotate(-45deg);
+      box-shadow: 3px 4px 0 #7f1d1d, 0 6px 14px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(9px, 1.15vw, 14px);
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .vp-deck-chance:hover { transform: rotate(-45deg) scale(1.05); }
+    .vp-deck-chest {
+      position: absolute;
+      top: 12%;
+      right: 8%;
+      width: 22%;
+      aspect-ratio: 1.55 / 1;
+      background: #facc15;
+      border: 2px solid #ca8a04;
+      border-radius: 5px;
+      transform: rotate(-45deg);
+      box-shadow: 3px 4px 0 #a16207, 0 6px 14px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #713f12;
+      font-weight: 900;
+      font-size: clamp(9px, 1.15vw, 14px);
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .vp-deck-chest:hover { transform: rotate(-45deg) scale(1.05); }
+
+    /* Plastic houses & hotels on board */
+    .vp-house-pip {
+      width: 7px;
+      height: 7px;
+      background: #22c55e;
+      border: 1px solid #14532d;
+      border-radius: 1px;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    }
+    .vp-hotel-pip {
+      width: 11px;
+      height: 9px;
+      background: #ef4444;
+      border: 1px solid #7f1d1d;
+      border-radius: 2px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Owner corner dot */
+    .vp-owner-tag {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      z-index: 4;
+    }
+
+    /* Player pawns container on cells */
+    .vp-pawns-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 2px;
+      z-index: 5;
+    }
+    .vp-pawn {
+      width: clamp(16px, 2vw, 22px);
+      height: clamp(16px, 2vw, 22px);
+      border-radius: 9999px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 10px;
+      transition: transform 0.2s ease;
+    }
+    .vp-pawn.current-turn {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 2px #facc15, 0 3px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 3D Flip Title Deed Card (Bằng Khoán) — auto-height front, matched absolute back */
+    .deed-scene {
+      perspective: 1000px;
+      cursor: pointer;
+    }
+    .deed-card-inner {
+      position: relative;
+      width: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .deed-scene.flipped .deed-card-inner {
+      transform: rotateY(180deg);
+    }
+    .deed-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: #ffffff;
+      color: #18181b;
+      border: 2px solid #27272a;
+      border-radius: 6px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+    .deed-front {
+      position: relative;
+      width: 100%;
+      min-height: 336px;
+    }
+    .deed-back {
+      position: absolute;
+      inset: 0;
+      transform: rotateY(180deg);
+      background: #f4f4f2;
+      border: 2px dashed #52525b;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      padding: 16px 12px;
+    }
+    .deed-banner {
+      border: 1.5px solid #27272a;
+      border-radius: 3px;
+      padding: 8px 6px 6px;
+      text-align: center;
+      position: relative;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .deed-num {
+      position: absolute;
+      top: 2px;
+      left: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    /* Authentic Vĩnh Phát Banknote (Tiền giấy 9 mệnh giá) */
+    .vp-bill {
+      position: relative;
+      border-radius: 6px;
+      padding: 7px;
+      aspect-ratio: 2.18 / 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+      user-select: none;
+    }
+    .vp-bill-inner {
+      flex: 1;
+      border-radius: 4px;
+      border: 2px double currentColor;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      background-image:
+        radial-gradient(circle at 25% 50%, rgba(255,255,255,0.45) 0%, transparent 55%),
+        repeating-linear-gradient(45deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 3px, transparent 3px, transparent 8px);
+    }
+    .vp-bill-corner {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border: 2px solid currentColor;
+      opacity: 0.65;
+    }
+    .vp-bill-tl { top: 3px; left: 3px; border-right: none; border-bottom: none; }
+    .vp-bill-tr { top: 3px; right: 3px; border-left: none; border-bottom: none; }
+    .vp-bill-bl { bottom: 3px; left: 3px; border-right: none; border-top: none; }
+    .vp-bill-br { bottom: 3px; right: 3px; border-left: none; border-top: none; }
+
+    /* Dice animation */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-18deg) scale(1.12); }
+      50% { transform: rotate(16deg) scale(0.95); }
+      75% { transform: rotate(-10deg) scale(1.08); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+    .dice-rolling { animation: diceRoll 0.38s ease-in-out infinite; }
+
+    /* Print styling for Deeds & Currency */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      .print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 8px !important;
+      }
+      .print-bill-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 8px !important;
+      }
+      .deed-scene { break-inside: avoid; page-break-inside: avoid; }
+      .vp-bill { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background,#f8fafc)] text-[var(--foreground,#0f172a)] antialiased min-h-screen">
+
+  <!-- Top Header & Navigation Tabs -->
+  <header class="no-print sticky top-0 z-30 bg-[var(--card,#ffffff)] border-b border-[var(--border,#cbd5e1)] shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg flex items-center justify-center font-black text-sm shadow-sm shrink-0" style="background:#dc2626;color:#fef08a;border:2px solid #991b1b;">
+          VP
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[var(--foreground,#0f172a)] truncate">
+            Cờ Tỷ Phú Vĩnh Phát – Bản Hugo
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground,#64748b)] truncate">
+            Ai mà tài thế • Ai may mắn thế • Tỷ Phú? (40 ô Sài Gòn • 28 Bằng Khoán • 9 Mệnh Giá Tiền)
+          </p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap" role="tablist">
+        <button id="tab-play" onclick="switchTab('play')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)]">
+          Chơi Bàn Cờ
+        </button>
+        <button id="tab-deeds" onclick="switchTab('deeds')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)]">
+          28 Bằng Khoán (2 Mặt)
+        </button>
+        <button id="tab-money" onclick="switchTab('money')" class="tab-btn px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)]">
+          9 Tờ Tiền &amp; 32 Thẻ Bài
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4">
+
+    <!-- ==================== TAB 1: PLAYABLE GAME ==================== -->
+    <section id="view-play" class="space-y-4">
+
+      <!-- Quick Setup Bar -->
+      <div class="no-print bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-[var(--muted-foreground,#64748b)]">Chế độ:</span>
+          <span id="active-mode-badge" class="px-2.5 py-1 rounded-md font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)]">
+            Luật Tuổi Thơ • 1 Người vs 3 Máy
+          </span>
+          <span id="bank-stock-badge" class="px-2.5 py-1 rounded-md font-mono bg-[var(--content,#f1f5f9)] border border-[var(--border,#cbd5e1)] text-[var(--muted-foreground,#64748b)]">
+            Kho Ngân Hàng: 32 nhà • 12 KS
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-sound" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-md text-xs font-semibold border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-85 cursor-pointer">
+            Âm thanh: Bật
+          </button>
+          <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] hover:opacity-90 cursor-pointer">
+            Ván Mới / Cài Đặt
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Game Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Left/Center: 11x11 Classic Vĩnh Phát Hugo Board -->
+        <div class="lg:col-span-7 xl:col-span-8 min-w-0">
+          <div class="overflow-x-auto pb-1">
+            <div class="vp-board-wrap rounded-xl p-1.5 sm:p-2 min-w-[600px]">
+              <div id="game-board" class="vp-board-grid"></div>
+            </div>
+          </div>
+          <p class="mt-1.5 text-xs text-[var(--muted-foreground,#64748b)] text-center">
+            Mẹo: Bấm vào bất kỳ ô đất nào trên bàn cờ để xem Bằng Khoán 2 mặt chi tiết!
+          </p>
+        </div>
+
+        <!-- Right: Controls, Players, Wallet & Log -->
+        <div class="lg:col-span-5 xl:col-span-4 space-y-3 min-w-0">
+
+          <!-- Turn Action Panel -->
+          <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3.5 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--border,#cbd5e1)] pb-2.5">
+              <div class="flex items-center gap-2 min-w-0">
+                <span id="turn-player-dot" class="w-4 h-4 rounded-full shrink-0 border-2 border-white shadow"></span>
+                <div class="min-w-0">
+                  <div class="text-xs text-[var(--muted-foreground,#64748b)]">Đang tới lượt</div>
+                  <div id="turn-player-name" class="text-sm font-extrabold truncate text-[var(--foreground,#0f172a)]">—</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs text-[var(--muted-foreground,#64748b)]">Tiền mặt</div>
+                <div id="turn-player-cash" class="text-base font-black font-mono text-[var(--success,#16a34a)]">$1,500</div>
+              </div>
+            </div>
+
+            <!-- Dice Display & Primary Actions -->
+            <div class="flex items-center justify-between gap-3 bg-[var(--content,#f1f5f9)] border border-[var(--border,#cbd5e1)] rounded-lg p-3">
+              <div class="flex items-center gap-2.5">
+                <div id="die-1" class="w-11 h-11 rounded-lg bg-white text-zinc-900 border-2 border-zinc-800 shadow flex items-center justify-center font-black text-xl">
+                  1
+                </div>
+                <div id="die-2" class="w-11 h-11 rounded-lg bg-white text-zinc-900 border-2 border-zinc-800 shadow flex items-center justify-center font-black text-xl">
+                  1
+                </div>
+              </div>
+              <div id="dice-status" class="text-xs font-semibold text-right text-[var(--muted-foreground,#64748b)] flex-1">
+                Sẵn sàng tung xúc xắc!
+              </div>
+            </div>
+
+            <!-- Context Action Buttons -->
+            <div id="action-area" class="space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Secondary Management Buttons -->
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--border,#cbd5e1)]">
+              <button id="btn-manage-props" onclick="openPortfolioModal()" class="px-2.5 py-2 rounded-lg text-xs font-bold border border-[var(--border,#cbd5e1)] bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] hover:opacity-90 cursor-pointer">
+                Xây Nhà / Cầm Cố
+              </button>
+              <button id="btn-view-wallet" onclick="openWalletModal()" class="px-2.5 py-2 rounded-lg text-xs font-bold border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)] hover:opacity-90 cursor-pointer">
+                Xem Xấp Tiền Ví
+              </button>
+            </div>
+          </div>
+
+          <!-- Players Standings -->
+          <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-[var(--muted-foreground,#64748b)]">
+                Danh sách Người chơi
+              </h2>
+              <span id="round-counter" class="text-xs font-mono text-[var(--muted-foreground,#64748b)]">Lượt 1</span>
+            </div>
+            <div id="players-list" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Activity Log -->
+          <div class="bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3 space-y-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-[var(--muted-foreground,#64748b)]">
+              Diễn biến ván cờ
+            </h2>
+            <div id="game-log" class="h-44 overflow-y-auto space-y-1 text-xs pr-1 font-normal"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ALL 28 TITLE DEEDS ==================== -->
+    <section id="view-deeds" class="hidden space-y-4">
+      <div class="no-print bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground,#0f172a)]">
+            Trọn Bộ 28 Bằng Khoán Vĩnh Phát (Lật 2 Mặt)
+          </h2>
+          <p class="text-xs text-[var(--muted-foreground,#64748b)]">
+            Bấm vào từng tấm Bằng Khoán để lật xem mặt sau <em>"Đã cầm cố với $..."</em> chuẩn bản gốc.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleFlipAllDeeds()" id="btn-flip-all" class="px-3 py-1.5 rounded-md text-xs font-bold border border-[var(--border,#cbd5e1)] bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">
+            Lật tất cả sang mặt Cầm Cố
+          </button>
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">
+            In Bộ Bằng Khoán (A4)
+          </button>
+        </div>
+      </div>
+
+      <!-- Color Group Filter Strip -->
+      <div id="deed-filters" class="no-print flex flex-wrap items-center gap-1.5 pb-1"></div>
+
+      <!-- 28 Title Deeds Grid -->
+      <div id="deeds-gallery" class="print-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 9 CURRENCY BILLS & 32 CARDS ==================== -->
+    <section id="view-money" class="hidden space-y-6">
+
+      <!-- Currency Section -->
+      <div class="space-y-4">
+        <div class="no-print bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground,#0f172a)]">
+              Hệ Thống Tiền Giấy Vĩnh Phát – Đủ 9 Mệnh Giá ($1 → $2000)
+            </h2>
+            <p class="text-xs text-[var(--muted-foreground,#64748b)]">
+              Tái tạo đúng bảng màu, khung họa tiết cổ và mệnh giá đặc trưng (có tờ $2, $1000, $2000).
+            </p>
+          </div>
+          <button onclick="window.print()" class="px-3 py-1.5 rounded-md text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">
+            In Tiền &amp; Thẻ Bài (A4)
+          </button>
+        </div>
+
+        <!-- All 9 Banknotes Grid -->
+        <div id="bills-gallery" class="print-bill-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Interactive Cash Breakdown Calculator -->
+        <div class="no-print bg-[var(--card,#ffffff)] border border-[var(--border,#cbd5e1)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-[var(--foreground,#0f172a)]">
+                Máy Chia Tiền Khởi Đầu Theo Xấp Tiền Vĩnh Phát
+              </h3>
+              <p class="text-xs text-[var(--muted-foreground,#64748b)]">
+                Chọn gói vốn chuẩn hoặc nhập số tiền bất kỳ để xem số lượng từng tờ tiền cần phát.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="renderCashSplitter(1500)" class="px-2.5 py-1 rounded text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Vốn chuẩn $1,500</button>
+              <button onclick="renderCashSplitter(2000)" class="px-2.5 py-1 rounded text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Vốn lớn $2,000</button>
+              <button onclick="renderCashSplitter(3500)" class="px-2.5 py-1 rounded text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đại gia $3,500</button>
+              <input id="custom-cash-input" type="number" min="1" max="50000" value="1500" oninput="renderCashSplitter(Number(this.value)||0)" class="w-24 px-2 py-1 rounded text-xs font-mono border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)]" />
+            </div>
+          </div>
+          <div id="cash-splitter-output" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 16 Cơ Hội Cards -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b border-[var(--border,#cbd5e1)] pb-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground,#0f172a)]">
+            Trọn Bộ 16 Thẻ Cơ Hội (Màu Đỏ – Nguyên Văn Vĩnh Phát)
+          </h2>
+          <span class="text-xs font-mono text-[var(--muted-foreground,#64748b)]">01 → 16</span>
+        </div>
+        <div id="chance-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- 16 Khí Vận Cards -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between border-b border-[var(--border,#cbd5e1)] pb-2">
+          <h2 class="text-sm sm:text-base font-extrabold text-[var(--foreground,#0f172a)]">
+            Trọn Bộ 16 Thẻ Khí Vận (Màu Vàng – Nguyên Văn Vĩnh Phát)
+          </h2>
+          <span class="text-xs font-mono text-[var(--muted-foreground,#64748b)]">01 → 16</span>
+        </div>
+        <div id="chest-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Generic Overlay Modal -->
+  <div id="modal-backdrop" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs" onclick="if(event.target===this && modalClosable) closeModal()">
+    <div id="modal-box" class="bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] border border-[var(--border,#cbd5e1)] rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--border,#cbd5e1)] pb-2.5">
+        <h3 id="modal-title" class="text-base font-extrabold">Tiêu đề</h3>
+        <button id="modal-close-btn" onclick="closeModal()" class="w-7 h-7 rounded-md flex items-center justify-center text-sm font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] hover:opacity-80 cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div id="modal-body" class="space-y-3 text-sm"></div>
+      <div id="modal-footer" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border,#cbd5e1)]"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUTHENTIC VĨNH PHÁT HUGO DATA (40 SQUARES, 28 DEEDS, 9 BILLS, 32 CARDS)
+    // =========================================================================
+
+    const GROUPS = {
+      maroon: { name: 'Đỏ đô (Q.1)', color: '#c41e3a', text: '#ffffff', count: 2, houseCost: 50 },
+      grey:   { name: 'Xám', color: '#9ca3af', text: '#111827', count: 3, houseCost: 50 },
+      pine:   { name: 'Xanh cổ vịt', color: '#0f5c4e', text: '#ffffff', count: 3, houseCost: 100 },
+      green:  { name: 'Xanh lá đậm', color: '#15803d', text: '#ffffff', count: 3, houseCost: 100 },
+      orange: { name: 'Cam', color: '#d97706', text: '#ffffff', count: 3, houseCost: 150 },
+      yellow: { name: 'Vàng nhạt', color: '#eab308', text: '#111827', count: 3, houseCost: 150 },
+      teal:   { name: 'Xanh ngọc', color: '#0e8a94', text: '#ffffff', count: 3, houseCost: 200 },
+      navy:   { name: 'Xanh dương đậm', color: '#1d3b8b', text: '#ffffff', count: 2, houseCost: 200 },
+      bus:    { name: 'Bến xe (4 ô)', color: '#374151', text: '#ffffff', count: 4, houseCost: 0 },
+      util:   { name: 'Công ty (2 ô)', color: '#4b5563', text: '#ffffff', count: 2, houseCost: 0 }
+    };
+
+    // Exact 40 squares clockwise from BẮT ĐẦU (bottom-left -> up -> right -> down -> left)
+    const BOARD = [
+      { id: 0,  type: 'go',     name: 'BẮT ĐẦU', sub: 'Lãnh $200' },
+      { id: 1,  type: 'prop',   deedNo: '01', name: 'NGUYỄN HUỆ', group: 'maroon', price: 60, mortgage: 30, houseCost: 50, rents: [2, 10, 30, 90, 160, 250] },
+      { id: 2,  type: 'chest',  name: 'KHÍ VẬN' },
+      { id: 3,  type: 'prop',   deedNo: '02', name: 'LÊ LỢI', group: 'maroon', price: 60, mortgage: 30, houseCost: 50, rents: [4, 20, 60, 180, 320, 450] },
+      { id: 4,  type: 'tax',    name: 'THUẾ THU NHẬP', amount: 200, sub: '10% hoặc $200', flexible: true },
+      { id: 5,  type: 'bus',    deedNo: '23', name: 'BẾN XE CẦN GIUỘC', group: 'bus', price: 200, mortgage: 100 },
+      { id: 6,  type: 'prop',   deedNo: '03', name: 'LƯƠNG ĐỊNH CỦA', group: 'grey', price: 100, mortgage: 50, houseCost: 50, rents: [6, 30, 90, 270, 400, 550] },
+      { id: 7,  type: 'chance', name: 'CƠ HỘI' },
+      { id: 8,  type: 'prop',   deedNo: '04', name: 'VÕ THỊ SÁU', group: 'grey', price: 100, mortgage: 50, houseCost: 50, rents: [6, 30, 90, 270, 400, 550] },
+      { id: 9,  type: 'prop',   deedNo: '05', name: 'HAI BÀ TRƯNG', group: 'grey', price: 120, mortgage: 60, houseCost: 50, rents: [8, 40, 100, 300, 450, 600] },
+      { id: 10, type: 'jail',   name: 'Ở TÙ / THĂM TÙ' },
+      { id: 11, type: 'prop',   deedNo: '06', name: 'NGUYỄN TẤT THÀNH', group: 'pine', price: 140, mortgage: 70, houseCost: 100, rents: [10, 50, 150, 450, 625, 750] },
+      { id: 12, type: 'util',   deedNo: '27', name: 'CÔNG TY ĐIỆN LỰC', group: 'util', price: 150, printedPrice: 200, mortgage: 75, icon: 'bulb' },
+      { id: 13, type: 'prop',   deedNo: '07', name: 'NGUYỄN TRÃI', group: 'pine', price: 140, mortgage: 70, houseCost: 100, rents: [10, 50, 150, 450, 625, 750] },
+      { id: 14, type: 'prop',   deedNo: '08', name: 'AN DƯƠNG VƯƠNG', group: 'pine', price: 160, mortgage: 80, houseCost: 100, rents: [12, 60, 180, 500, 700, 900] },
+      { id: 15, type: 'bus',    deedNo: '24', name: 'BẾN XE MIỀN TÂY', group: 'bus', price: 200, mortgage: 100 },
+      { id: 16, type: 'prop',   deedNo: '09', name: 'HẬU GIANG', group: 'green', price: 180, mortgage: 90, houseCost: 100, rents: [14, 70, 200, 550, 750, 950] },
+      { id: 17, type: 'chest',  name: 'KHÍ VẬN' },
+      { id: 18, type: 'prop',   deedNo: '10', name: 'HÙNG VƯƠNG', group: 'green', price: 180, mortgage: 90, houseCost: 100, rents: [14, 70, 200, 550, 750, 950] },
+      { id: 19, type: 'prop',   deedNo: '11', name: 'HUỲNH TẤN PHÁT', group: 'green', price: 200, mortgage: 100, houseCost: 100, rents: [16, 80, 220, 600, 800, 1000] },
+      { id: 20, type: 'park',   name: 'BÃI ĐẬU XE MIỄN PHÍ' },
+      { id: 21, type: 'prop',   deedNo: '12', name: 'PHẠM THẾ HIỂN', group: 'orange', price: 220, mortgage: 110, houseCost: 150, rents: [18, 90, 250, 700, 875, 1050] },
+      { id: 22, type: 'chance', name: 'CƠ HỘI' },
+      { id: 23, type: 'prop',   deedNo: '13', name: 'KHA VẠN CÂN', group: 'orange', price: 220, mortgage: 110, houseCost: 150, rents: [18, 90, 250, 700, 875, 1050] },
+      { id: 24, type: 'prop',   deedNo: '14', name: 'NGUYỄN TRI PHƯƠNG', group: 'orange', price: 240, mortgage: 120, houseCost: 150, rents: [20, 100, 300, 750, 925, 1100] },
+      { id: 25, type: 'bus',    deedNo: '25', name: 'BẾN XE CHỢ LỚN', group: 'bus', price: 200, mortgage: 100 },
+      { id: 26, type: 'prop',   deedNo: '15', name: 'LÊ ĐẠI HÀNH', group: 'yellow', price: 260, mortgage: 130, houseCost: 150, rents: [22, 110, 330, 800, 975, 1150] },
+      { id: 27, type: 'prop',   deedNo: '16', name: 'TRƯỜNG CHINH', group: 'yellow', price: 260, mortgage: 130, houseCost: 150, rents: [22, 110, 330, 800, 975, 1150] },
+      { id: 28, type: 'util',   deedNo: '28', name: 'CÔNG TY CẤP NƯỚC', group: 'util', price: 150, printedPrice: 200, mortgage: 75, icon: 'water' },
+      { id: 29, type: 'prop',   deedNo: '17', name: 'HOÀNG VĂN THỤ', group: 'yellow', price: 280, mortgage: 140, houseCost: 150, rents: [24, 120, 360, 850, 1025, 1200] },
+      { id: 30, type: 'gojail', name: 'VÀO TÙ' },
+      { id: 31, type: 'prop',   deedNo: '18', name: 'CỘNG HÒA', group: 'teal', price: 300, mortgage: 150, houseCost: 200, rents: [26, 130, 390, 900, 1100, 1275] },
+      { id: 32, type: 'prop',   deedNo: '19', name: 'NGUYỄN KIỆM', group: 'teal', price: 300, mortgage: 150, houseCost: 200, rents: [26, 130, 390, 900, 1100, 1275] },
+      { id: 33, type: 'chest',  name: 'KHÍ VẬN' },
+      { id: 34, type: 'prop',   deedNo: '20', name: 'QUANG TRUNG', group: 'teal', price: 320, mortgage: 160, houseCost: 200, rents: [28, 150, 450, 1000, 1200, 1400] },
+      { id: 35, type: 'bus',    deedNo: '26', name: 'BẾN XE MIỀN ĐÔNG', group: 'bus', price: 200, mortgage: 100 },
+      { id: 36, type: 'chance', name: 'CƠ HỘI' },
+      { id: 37, type: 'prop',   deedNo: '21', name: 'LŨY BÁN BÍCH', group: 'navy', price: 350, mortgage: 175, houseCost: 200, rents: [35, 175, 500, 1100, 1300, 1500] },
+      { id: 38, type: 'tax',    name: 'THUẾ ĐẶC BIỆT', amount: 100, sub: 'Trả $100', flexible: false },
+      { id: 39, type: 'prop',   deedNo: '22', name: 'TÂN KỲ TÂN QUÝ', group: 'navy', price: 400, mortgage: 200, houseCost: 200, rents: [50, 200, 600, 1400, 1700, 2000] }
+    ];
+
+    // Authentic 9 Vĩnh Phát Banknotes
+    const BILLS = [
+      { value: 1,    outer: '#0d9488', inner: '#e6f7f5', ink: '#0f766e', label: 'Xanh ngọc' },
+      { value: 2,    outer: '#b91c1c', inner: '#fef08a', ink: '#991b1b', label: 'Vàng viền đỏ' },
+      { value: 5,    outer: '#c2410c', inner: '#f8fafc', ink: '#c2410c', label: 'Trắng viền đỏ cam' },
+      { value: 10,   outer: '#0284c7', inner: '#e0f2fe', ink: '#0369a1', label: 'Xanh dương nhạt' },
+      { value: 50,   outer: '#1e3a8a', inner: '#dbeafe', ink: '#1e3a8a', label: 'Xanh dương đậm' },
+      { value: 100,  outer: '#db2777', inner: '#fce7f3', ink: '#be185d', label: 'Hồng cánh sen' },
+      { value: 500,  outer: '#65a30d', inner: '#ecfccb', ink: '#4d7c0f', label: 'Xanh lá mạ' },
+      { value: 1000, outer: '#d97706', inner: '#fef3c7', ink: '#b45309', label: 'Vàng cam' },
+      { value: 2000, outer: '#7e22ce', inner: '#f3e8ff', ink: '#6b21a8', label: 'Tím hoàng gia' }
+    ];
+
+    // Exact 16 Cơ Hội (Chance - Red) cards transcribed from Vĩnh Phát Hugo
+    const CHANCE_CARDS = [
+      { no: '01', title: 'Được bầu làm giám đốc', desc: 'Trả mỗi người $50', action: 'payEach', amount: 50 },
+      { no: '02', title: 'Nhà Bank lộn tiền', desc: 'Lãnh $50', action: 'gain', amount: 50 },
+      { no: '03', title: 'Kẻ gian móc túi', desc: 'Trả $15', action: 'pay', amount: 15 },
+      { no: '04', title: 'Đi lùi 3 bước', desc: 'Lùi lại 3 ô và thực hiện ô dừng lại', action: 'back', steps: 3 },
+      { no: '05', title: 'Đến ô NGUYỄN TRI PHƯƠNG', desc: 'Nếu đi ngang ô Bắt Đầu, lãnh $200', action: 'goto', target: 24 },
+      { no: '06', title: 'Sửa chữa nhà', desc: 'Trả $25 / 1 nhà • Trả $100 / 1 khách sạn', action: 'repairs', house: 25, hotel: 100 },
+      { no: '07', title: 'Vào tù', desc: 'Đi thẳng vào tù. Không đi ngang ô Bắt Đầu. Không được lãnh lương $200', action: 'jail' },
+      { no: '08', title: 'Gặp lại cố nhân', desc: 'Lãnh $150', action: 'gain', amount: 150 },
+      { no: '09', title: 'Tự Do Ra Tù', desc: 'Giữ lại để sử dụng hoặc bán.', action: 'jailFree', deck: 'chance' },
+      { no: '10', title: 'Đến ô CÔNG TY gần nhất', desc: 'Có thể mua nếu chưa ai sở hữu. Nếu đã có người sở hữu thì thảy xúc xắc và trả 10 lần số điểm.', action: 'nearestUtil' },
+      { no: '11', title: 'Đến ô BẮT ĐẦU', desc: 'Lãnh lương $200', action: 'goto', target: 0 },
+      { no: '12', title: 'Đến ô TÂN KỲ TÂN QUÝ', desc: 'Tiến thẳng đến ô Tân Kỳ Tân Quý', action: 'goto', target: 39 },
+      { no: '13', title: 'Đến ô NGUYỄN TẤT THÀNH', desc: 'Nếu đi ngang ô Bắt Đầu, lãnh $200', action: 'goto', target: 11 },
+      { no: '14', title: 'Đến ô BẾN XE CẦN GIUỘC', desc: 'Nếu đi ngang ô Bắt Đầu, lãnh $200', action: 'goto', target: 5 },
+      { no: '15', title: 'Đến ô bến xe gần nhất', desc: 'Trả tiền thuê gấp đôi cho người sở hữu, hoặc mua nếu còn trống', action: 'nearestBus' },
+      { no: '16', title: 'Đến ô bến xe gần nhất', desc: 'Trả tiền thuê gấp đôi cho người sở hữu, hoặc mua nếu còn trống', action: 'nearestBus' }
+    ];
+
+    // Exact 16 Khí Vận (Community Chest - Yellow) cards transcribed from Vĩnh Phát Hugo
+    const CHEST_CARDS = [
+      { no: '01', title: 'Trả tiền sửa đường', desc: 'Trả $40 / 1 nhà • Trả $115 / 1 khách sạn', action: 'repairs', house: 40, hotel: 115 },
+      { no: '02', title: 'Đoạt giải Á Hậu', desc: 'Lãnh $10', action: 'gain', amount: 10 },
+      { no: '03', title: 'Nhà Bank lộn tiền', desc: 'Lãnh $200', action: 'gain', amount: 200 },
+      { no: '04', title: 'Lãnh tiền thừa kế', desc: 'Lãnh $100', action: 'gain', amount: 100 },
+      { no: '05', title: 'Trả tiền khám bệnh', desc: 'Trả $50', action: 'pay', amount: 50 },
+      { no: '06', title: 'Trả tiền bệnh viện', desc: 'Trả $100', action: 'pay', amount: 100 },
+      { no: '07', title: 'Quà Giáng Sinh', desc: 'Lãnh $100', action: 'gain', amount: 100 },
+      { no: '08', title: 'Cho con đi học', desc: 'Trả $150', action: 'pay', amount: 150 },
+      { no: '09', title: 'Nhận tiền phục vụ', desc: 'Lãnh $25', action: 'gain', amount: 25 },
+      { no: '10', title: 'Đến ô Bắt Đầu', desc: 'Lãnh lương $200', action: 'goto', target: 0 },
+      { no: '11', title: 'Khai trương nhà hát', desc: 'Thu mỗi người chơi $50', action: 'collectEach', amount: 50 },
+      { no: '12', title: 'Lãnh lương hưu', desc: 'Lãnh $200', action: 'gain', amount: 200 },
+      { no: '13', title: 'Tự Do Ra Tù', desc: 'Giữ lại để sử dụng hoặc bán.', action: 'jailFree', deck: 'chest' },
+      { no: '14', title: 'Vào Tù', desc: 'Đi thẳng vào tù. Không đi ngang ô Bắt Đầu. Không được lãnh lương $200', action: 'jail' },
+      { no: '15', title: 'Quà khuyến mãi', desc: 'Lãnh $50', action: 'gain', amount: 50 },
+      { no: '16', title: 'Làm thêm giờ', desc: 'Lãnh $20', action: 'gain', amount: 20 }
+    ];
+
+    const PLAYER_PALETTE = [
+      { color: '#ef4444', bg: '#fee2e2', label: 'Đỏ', short: 'P1' },
+      { color: '#2563eb', bg: '#dbeafe', label: 'Xanh dương', short: 'P2' },
+      { color: '#16a34a', bg: '#dcfce7', label: 'Xanh lá', short: 'P3' },
+      { color: '#d97706', bg: '#fef3c7', label: 'Vàng cam', short: 'P4' }
+    ];
+
+    // =========================================================================
+    // 2. RETRO AUDIO SYNTH (WEB AUDIO API, ZERO EXTERNAL FILES)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, dur = 0.08, type = 'triangle', vol = 0.08, delay = 0) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + dur);
+      } catch (_) {}
+    }
+
+    function sfxDice() {
+      playTone(260, 0.05, 'square', 0.05, 0);
+      playTone(340, 0.05, 'square', 0.05, 0.06);
+      playTone(420, 0.07, 'square', 0.06, 0.12);
+    }
+    function sfxStep() { playTone(520, 0.04, 'sine', 0.05); }
+    function sfxCash() {
+      playTone(880, 0.07, 'triangle', 0.08, 0);
+      playTone(1318, 0.12, 'triangle', 0.08, 0.07);
+    }
+    function sfxPay() {
+      playTone(330, 0.09, 'sawtooth', 0.05, 0);
+      playTone(247, 0.13, 'sawtooth', 0.05, 0.08);
+    }
+    function sfxJail() {
+      playTone(440, 0.12, 'sawtooth', 0.06, 0);
+      playTone(311, 0.22, 'sawtooth', 0.06, 0.12);
+    }
+    function sfxCard() {
+      playTone(587, 0.06, 'triangle', 0.07, 0);
+      playTone(784, 0.09, 'triangle', 0.07, 0.06);
+    }
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = `Âm thanh: ${soundEnabled ? 'Bật' : 'Tắt'}`;
+    }
+
+    // =========================================================================
+    // 3. SVG ILLUSTRATIONS (HUGO MASCOT, BILLS, TITLE DEEDS, BOARD ICONS)
+    // =========================================================================
+
+    function hugoCenterSVG() {
+      return `
+        <svg viewBox="0 0 260 220" class="w-40 sm:w-52 md:w-60 h-auto drop-shadow-sm pointer-events-none select-none">
+          <!-- Flying bills -->
+          <g transform="translate(26,38) rotate(-20)">
+            <rect width="38" height="20" rx="3" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+            <text x="19" y="14" text-anchor="middle" font-size="12" font-weight="900" fill="#78350f">$</text>
+          </g>
+          <g transform="translate(185,24) rotate(24)">
+            <rect width="36" height="19" rx="3" fill="#f59e0b" stroke="#78350f" stroke-width="1.8"/>
+            <text x="18" y="13.5" text-anchor="middle" font-size="12" font-weight="900" fill="#78350f">$</text>
+          </g>
+          <g transform="translate(18,86) rotate(12)">
+            <rect width="34" height="18" rx="3" fill="#fb923c" stroke="#7c2d12" stroke-width="1.8"/>
+            <text x="17" y="13" text-anchor="middle" font-size="11" font-weight="900" fill="#7c2d12">$</text>
+          </g>
+          <!-- Fan of cash in Hugo's raised hand -->
+          <g transform="translate(168,48) rotate(-14)">
+            <rect x="0" y="0" width="14" height="32" rx="2" fill="#d97706" stroke="#451a03" stroke-width="1.5"/>
+            <rect x="6" y="-4" width="14" height="32" rx="2" fill="#f59e0b" stroke="#451a03" stroke-width="1.5" transform="rotate(14)"/>
+            <rect x="12" y="-6" width="14" height="32" rx="2" fill="#fbbf24" stroke="#451a03" stroke-width="1.5" transform="rotate(28)"/>
+          </g>
+          <!-- Hugo body (yellow troll with green overalls!) -->
+          <!-- Legs -->
+          <ellipse cx="80" cy="176" rx="26" ry="11" fill="#fde047" stroke="#27272a" stroke-width="2" transform="rotate(-14 80 176)"/>
+          <ellipse cx="176" cy="158" rx="24" ry="12" fill="#fde047" stroke="#27272a" stroke-width="2" transform="rotate(-24 176 158)"/>
+          <!-- Torso overalls -->
+          <ellipse cx="132" cy="146" rx="34" ry="30" fill="#15803d" stroke="#14532d" stroke-width="2.2"/>
+          <!-- Arms -->
+          <path d="M105 135 Q85 130 92 146" fill="none" stroke="#fde047" stroke-width="13" stroke-linecap="round"/>
+          <path d="M156 128 Q174 108 175 82" fill="none" stroke="#fde047" stroke-width="13" stroke-linecap="round"/>
+          <!-- Ears -->
+          <ellipse cx="88" cy="84" rx="18" ry="8" fill="#fde047" stroke="#27272a" stroke-width="2" transform="rotate(28 88 84)"/>
+          <ellipse cx="166" cy="80" rx="18" ry="8" fill="#fde047" stroke="#27272a" stroke-width="2" transform="rotate(-28 166 80)"/>
+          <!-- Hair tuft -->
+          <path d="M118 58 Q110 34 128 48 Q134 26 144 48 Q154 34 148 58 Z" fill="#18181b"/>
+          <!-- Head -->
+          <ellipse cx="128" cy="96" rx="32" ry="31" fill="#fde047" stroke="#27272a" stroke-width="2.2"/>
+          <!-- Eyes -->
+          <ellipse cx="118" cy="90" rx="8" ry="10" fill="#ffffff" stroke="#27272a" stroke-width="1.6"/>
+          <ellipse cx="136" cy="90" rx="8" ry="10" fill="#ffffff" stroke="#27272a" stroke-width="1.6"/>
+          <circle cx="120" cy="91" r="3.4" fill="#18181b"/>
+          <circle cx="135" cy="91" r="3.4" fill="#18181b"/>
+          <!-- Big troll nose & smile -->
+          <ellipse cx="127" cy="103" rx="10" ry="7" fill="#facc15" stroke="#27272a" stroke-width="1.6"/>
+          <path d="M110 110 Q127 125 145 110" fill="#ffffff" stroke="#27272a" stroke-width="2"/>
+          <!-- Big $ Money Bag -->
+          <g transform="translate(88,125)">
+            <path d="M22 10 L14 0 L34 0 L26 10 Z" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+            <ellipse cx="24" cy="36" rx="25" ry="28" fill="#ea8c2e" stroke="#451a03" stroke-width="2.2"/>
+            <line x1="14" y1="12" x2="34" y2="12" stroke="#78350f" stroke-width="3"/>
+            <text x="24" y="47" text-anchor="middle" font-size="30" font-weight="900" fill="#27272a">$</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderBillHTML(bill, countBadge = null) {
+      return `
+        <div class="vp-bill" style="background:${bill.outer}; color:${bill.ink};">
+          <div class="vp-bill-inner" style="background-color:${bill.inner};">
+            <span class="vp-bill-corner vp-bill-tl"></span>
+            <span class="vp-bill-corner vp-bill-tr"></span>
+            <span class="vp-bill-corner vp-bill-bl"></span>
+            <span class="vp-bill-corner vp-bill-br"></span>
+            <div class="w-full flex items-center justify-between text-[10px] font-extrabold leading-none opacity-85 mb-0.5">
+              <span>VP VĨNH PHÁT</span>
+              <span>$${bill.value}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-black tracking-tight uppercase leading-none" style="color:${bill.ink};">
+              CỜ TỶ PHÚ<span style="color:#dc2626;font-style:italic;">!</span>
+            </div>
+            <div class="text-3xl sm:text-4xl font-black leading-none mt-1 tracking-tight" style="color:${bill.ink};">
+              ${bill.value}
+            </div>
+            ${countBadge !== null ? `<span class="absolute top-1.5 right-2 px-1.5 py-0.5 rounded bg-black/75 text-white text-[10px] font-mono font-bold">×${countBadge}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDeedCardHTML(sq, flipped = false, ownerInfo = null) {
+      const grp = GROUPS[sq.group];
+      let frontBody = '';
+
+      if (sq.type === 'prop') {
+        frontBody = `
+          <div class="deed-banner" style="background:${grp.color}; color:${grp.text};">
+            <span class="deed-num">${sq.deedNo}</span>
+            <div class="text-xs font-extrabold leading-tight">${sq.name}</div>
+          </div>
+          <div class="text-xs space-y-1 my-2 flex-1">
+            <div class="flex justify-between font-bold border-b border-zinc-200 pb-0.5">
+              <span>Giá mua đất</span><span class="font-mono">$${sq.price}</span>
+            </div>
+            <div class="flex justify-between"><span>Tiền thuê đất trống</span><span class="font-mono font-bold">$${sq.rents[0]}</span></div>
+            <div class="flex justify-between text-emerald-700"><span>Khi đủ bộ cùng màu</span><span class="font-mono font-bold">$${sq.rents[0]*2}</span></div>
+            <div class="flex justify-between"><span>Có 1 nhà</span><span class="font-mono font-semibold">$${sq.rents[1]}</span></div>
+            <div class="flex justify-between"><span>Có 2 nhà</span><span class="font-mono font-semibold">$${sq.rents[2]}</span></div>
+            <div class="flex justify-between"><span>Có 3 nhà</span><span class="font-mono font-semibold">$${sq.rents[3]}</span></div>
+            <div class="flex justify-between"><span>Có 4 nhà</span><span class="font-mono font-semibold">$${sq.rents[4]}</span></div>
+            <div class="flex justify-between font-extrabold text-red-700 border-b border-zinc-300 pb-1">
+              <span>Có 1 khách sạn</span><span class="font-mono">$${sq.rents[5]}</span>
+            </div>
+            <div class="flex justify-between pt-0.5 text-zinc-700"><span>Giá xây 1 nhà</span><span class="font-mono font-semibold">$${sq.houseCost}</span></div>
+            <div class="flex justify-between text-zinc-700"><span>Xây khách sạn</span><span class="font-mono font-semibold">$${sq.houseCost} + 4 nhà</span></div>
+            <div class="flex justify-between text-zinc-700"><span>Giá cầm cố</span><span class="font-mono font-semibold">$${sq.mortgage}</span></div>
+          </div>
+          <div class="text-[10.5px] italic text-center text-zinc-600 border-t border-zinc-200 pt-1 leading-snug">
+            Sở hữu trọn bộ cùng màu: tiền thuê đất trống tăng gấp đôi.
+          </div>
+        `;
+      } else if (sq.type === 'bus') {
+        frontBody = `
+          <div class="deed-banner" style="background:#1f2937; color:#ffffff;">
+            <span class="deed-num">${sq.deedNo}</span>
+            <div class="text-xs font-extrabold leading-tight">${sq.name}</div>
+          </div>
+          <div class="text-xs space-y-1.5 my-2 flex-1">
+            <div class="text-center text-xl leading-none py-1">🚌</div>
+            <div class="flex justify-between font-bold border-b border-zinc-200 pb-0.5">
+              <span>Giá mua bến xe</span><span class="font-mono">$${sq.price}</span>
+            </div>
+            <div class="flex justify-between"><span>Sở hữu 1 bến xe</span><span class="font-mono font-bold">$25</span></div>
+            <div class="flex justify-between"><span>Sở hữu 2 bến xe</span><span class="font-mono font-bold">$50</span></div>
+            <div class="flex justify-between"><span>Sở hữu 3 bến xe</span><span class="font-mono font-bold">$100</span></div>
+            <div class="flex justify-between font-extrabold text-red-700 border-b border-zinc-300 pb-1">
+              <span>Sở hữu đủ 4 bến xe</span><span class="font-mono">$200</span>
+            </div>
+            <div class="flex justify-between text-zinc-700 pt-1"><span>Giá cầm cố</span><span class="font-mono font-semibold">$${sq.mortgage}</span></div>
+          </div>
+          <div class="text-[10.5px] italic text-center text-zinc-600 border-t border-zinc-200 pt-1 leading-snug">
+            Thẻ Cơ Hội đến bến xe gần nhất: trả gấp đôi giá thuê.
+          </div>
+        `;
+      } else if (sq.type === 'util') {
+        frontBody = `
+          <div class="deed-banner" style="background:#374151; color:#fef08a;">
+            <span class="deed-num">${sq.deedNo}</span>
+            <div class="text-xs font-extrabold leading-tight">${sq.name}</div>
+          </div>
+          <div class="text-xs space-y-1.5 my-2 flex-1">
+            <div class="text-center text-2xl leading-none py-1">${sq.icon === 'bulb' ? '💡' : '🚰'}</div>
+            <div class="flex justify-between font-bold border-b border-zinc-200 pb-0.5">
+              <span>Giá mua (chuẩn)</span><span class="font-mono">$${sq.price}</span>
+            </div>
+            <div class="text-[11px] bg-amber-50 border border-amber-200 rounded p-1.5 text-amber-900">
+              <strong>Lưu ý bản Vĩnh Phát:</strong> Mặt bàn cờ in <strong>$${sq.printedPrice}</strong>, nhưng mặt sau Bằng Khoán in cầm cố <strong>$${sq.mortgage}</strong> (ứng với giá gốc $150).
+            </div>
+            <p class="text-[11.5px] leading-snug text-zinc-800">
+              • Sở hữu <strong>1 công ty</strong>: tiền thuê bằng <strong>4 lần</strong> số điểm xúc xắc.<br/>
+              • Sở hữu <strong>2 công ty</strong>: tiền thuê bằng <strong>10 lần</strong> số điểm xúc xắc.
+            </p>
+            <div class="flex justify-between text-zinc-700 pt-0.5"><span>Giá cầm cố</span><span class="font-mono font-semibold">$${sq.mortgage}</span></div>
+          </div>
+          <div class="text-[10.5px] italic text-center text-zinc-600 border-t border-zinc-200 pt-1">
+            Công ty Tiện Ích TP.HCM • Vĩnh Phát
+          </div>
+        `;
+      }
+
+      const ownerBadge = ownerInfo
+        ? `<div class="mt-1 text-[11px] font-bold px-2 py-0.5 rounded text-center" style="background:${ownerInfo.bg};color:${ownerInfo.color};">${ownerInfo.text}</div>`
+        : '';
+
+      return `
+        <div class="deed-scene ${flipped ? 'flipped' : ''}" onclick="this.classList.toggle('flipped')">
+          <div class="deed-card-inner">
+            <div class="deed-face deed-front">
+              ${frontBody}
+              ${ownerBadge}
+            </div>
+            <div class="deed-face deed-back">
+              <div class="text-sm font-black uppercase tracking-wide text-zinc-900 mt-1">${sq.name}</div>
+              <div class="space-y-3 my-auto">
+                <div class="text-lg text-zinc-500">•</div>
+                <div class="text-base font-extrabold text-zinc-900 leading-snug">
+                  Đã cầm cố<br/>với $${sq.mortgage}
+                </div>
+                <div class="text-xs font-mono text-zinc-600">
+                  (Chuộc lại: $${Math.ceil(sq.mortgage * 1.1)} gồm 10% lãi)
+                </div>
+                <div class="text-lg text-zinc-500">•</div>
+              </div>
+              <div class="text-[11px] italic text-zinc-700 leading-snug px-2">
+                Khi đất đã cầm cố<br/>phải lật mặt này của bằng khoán lên
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & RULES ENGINE
+    // =========================================================================
+
+    const G = {
+      mode: 'childhood', // 'classic' | 'childhood' | 'fast'
+      players: [],
+      turn: 0,
+      round: 1,
+      phase: 'roll', // 'roll' | 'moving' | 'decision' | 'endTurn' | 'debt' | 'gameOver'
+      doublesCount: 0,
+      lastRoll: [1, 1],
+      rolledDouble: false,
+      props: {}, // sqId -> { owner: playerId | null, houses: 0..5 (5=hotel), mortgaged: bool }
+      housesLeft: 32,
+      hotelsLeft: 12,
+      chanceDeck: [],
+      chestDeck: [],
+      pendingDebt: null, // { debtorId, creditorId (null=bank), amount, reason, onPaid }
+      pendingBuySq: null,
+      pendingTaxSq: null,
+      lastCardRentMod: null, // 'doubleBus' | 'tenUtil' | null
+      aiTimer: null
+    };
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function fmt$(n) {
+      return '$' + Number(n).toLocaleString('en-US');
+    }
+
+    function breakdownCash(amount) {
+      const result = [];
+      let rem = Math.max(0, Math.floor(amount));
+      const denoms = [2000, 1000, 500, 100, 50, 10, 5, 2, 1];
+      for (const d of denoms) {
+        const cnt = Math.floor(rem / d);
+        if (cnt > 0) {
+          result.push({ value: d, count: cnt });
+          rem -= cnt * d;
+        }
+      }
+      return result;
+    }
+
+    function initGame(config) {
+      clearTimeout(G.aiTimer);
+      G.mode = config.mode || 'childhood';
+      const startCash = config.startCash || 1500;
+      G.players = config.players.map((p, idx) => ({
+        id: idx,
+        name: p.name,
+        isAI: p.isAI,
+        color: PLAYER_PALETTE[idx].color,
+        bg: PLAYER_PALETTE[idx].bg,
+        short: PLAYER_PALETTE[idx].short,
+        pos: 0,
+        cash: startCash,
+        inJail: false,
+        jailTurns: 0,
+        jailFreeCards: [], // array of 'chance' | 'chest'
+        bankrupt: false
+      }));
+      G.turn = 0;
+      G.round = 1;
+      G.phase = 'roll';
+      G.doublesCount = 0;
+      G.lastRoll = [1, 1];
+      G.rolledDouble = false;
+      G.housesLeft = 32;
+      G.hotelsLeft = 12;
+      G.pendingDebt = null;
+      G.pendingBuySq = null;
+      G.pendingTaxSq = null;
+      G.lastCardRentMod = null;
+
+      G.props = {};
+      BOARD.forEach(sq => {
+        if (sq.type === 'prop' || sq.type === 'bus' || sq.type === 'util') {
+          G.props[sq.id] = { owner: null, houses: 0, mortgaged: false };
+        }
+      });
+
+      G.chanceDeck = shuffle(CHANCE_CARDS.map((_, i) => i));
+      G.chestDeck = shuffle(CHEST_CARDS.map((_, i) => i));
+
+      // Clear log
+      document.getElementById('game-log').innerHTML = '';
+
+      // Fast mode: deal 3 random free Title Deeds to each player!
+      if (G.mode === 'fast') {
+        const allDeedIds = shuffle(Object.keys(G.props).map(Number));
+        G.players.forEach(pl => {
+          const picked = allDeedIds.splice(0, 3);
+          picked.forEach(id => { G.props[id].owner = pl.id; });
+          addLog(`🎁 [Ván nhanh] <strong>${pl.name}</strong> được chia miễn phí 3 Bằng Khoán: ${picked.map(i => BOARD[i].name).join(', ')}.`);
+        });
+      }
+
+      const modeNames = {
+        classic: 'Luật Chuẩn Monopoly',
+        childhood: 'Luật Tuổi Thơ VN',
+        fast: 'Ván Cờ Nhanh (60p)'
+      };
+      const humans = G.players.filter(p => !p.isAI).length;
+      const ais = G.players.filter(p => p.isAI).length;
+      document.getElementById('active-mode-badge').textContent =
+        `${modeNames[G.mode]} • ${humans} Người${ais ? ' vs ' + ais + ' Máy' : ''}`;
+
+      addLog(`🎲 Bắt đầu ván <strong>Cờ Tỷ Phú Vĩnh Phát</strong> (${modeNames[G.mode]})! Mỗi người nhận <strong>${fmt$(startCash)}</strong>.`);
+      renderAll();
+      scheduleAIIfNeeded();
+    }
+
+    function addLog(html) {
+      const logEl = document.getElementById('game-log');
+      const div = document.createElement('div');
+      div.className = 'p-1.5 rounded bg-[var(--content,#f1f5f9)] border border-[var(--border,#cbd5e1)] leading-snug';
+      div.innerHTML = html;
+      logEl.prepend(div);
+    }
+
+    function currentPlayer() {
+      return G.players[G.turn];
+    }
+
+    function activePlayers() {
+      return G.players.filter(p => !p.bankrupt);
+    }
+
+    function getBuyPrice(sq) {
+      return sq.price; // $150 standard for utilities (even though board prints $200, mortgage is $75)
+    }
+
+    function ownsFullGroup(playerId, groupKey) {
+      const sqs = BOARD.filter(s => s.group === groupKey);
+      return sqs.every(s => G.props[s.id].owner === playerId);
+    }
+
+    function groupHasAnyMortgaged(groupKey) {
+      return BOARD.filter(s => s.group === groupKey).some(s => G.props[s.id].mortgaged);
+    }
+
+    function housesNeededForHotel() {
+      return (G.mode === 'classic') ? 4 : 3;
+    }
+
+    function canBuildOn(playerId, sqId) {
+      const sq = BOARD[sqId];
+      if (!sq || sq.type !== 'prop') return { ok: false, reason: 'Không phải ô đất xây nhà' };
+      const st = G.props[sqId];
+      const pl = G.players[playerId];
+      if (st.owner !== playerId) return { ok: false, reason: 'Không thuộc sở hữu của bạn' };
+      if (st.mortgaged) return { ok: false, reason: 'Đất đang bị cầm cố' };
+      if (st.houses >= 5) return { ok: false, reason: 'Đã đạt tối đa 1 Khách Sạn' };
+      if (pl.cash < sq.houseCost) return { ok: false, reason: `Cần ${fmt$(sq.houseCost)}` };
+
+      const neededForHotel = housesNeededForHotel();
+      const willBeHotel = (st.houses === neededForHotel);
+
+      if (willBeHotel && G.hotelsLeft <= 0) return { ok: false, reason: 'Ngân hàng đã hết Khách Sạn' };
+      if (!willBeHotel && G.housesLeft <= 0) return { ok: false, reason: 'Ngân hàng đã hết Nhà' };
+
+      if (G.mode === 'classic' || G.mode === 'fast') {
+        if (!ownsFullGroup(playerId, sq.group)) return { ok: false, reason: 'Cần sở hữu đủ bộ màu' };
+        if (groupHasAnyMortgaged(sq.group)) return { ok: false, reason: 'Có ô cùng màu đang cầm cố' };
+        // Even building rule
+        const groupSqs = BOARD.filter(s => s.group === sq.group);
+        const minH = Math.min(...groupSqs.map(s => G.props[s.id].houses));
+        if (st.houses > minH) return { ok: false, reason: 'Phải xây đồng đều các ô cùng màu' };
+      } else {
+        // Childhood mode: can build on any owned unmortgaged property!
+      }
+      return { ok: true, willBeHotel, cost: sq.houseCost };
+    }
+
+    function buildOn(playerId, sqId) {
+      const check = canBuildOn(playerId, sqId);
+      if (!check.ok) return false;
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      const pl = G.players[playerId];
+      pl.cash -= sq.houseCost;
+      if (check.willBeHotel) {
+        G.housesLeft += st.houses;
+        G.hotelsLeft -= 1;
+        st.houses = 5;
+        addLog(`🏨 <strong>${pl.name}</strong> nâng cấp <strong>Khách Sạn</strong> tại <strong>${sq.name}</strong> (-${fmt$(sq.houseCost)}).`);
+      } else {
+        G.housesLeft -= 1;
+        st.houses += 1;
+        addLog(`🏠 <strong>${pl.name}</strong> xây nhà thứ ${st.houses} tại <strong>${sq.name}</strong> (-${fmt$(sq.houseCost)}).`);
+      }
+      sfxCash();
+      renderAll();
+      return true;
+    }
+
+    function canSellHouseOn(playerId, sqId) {
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      if (!sq || sq.type !== 'prop' || st.owner !== playerId || st.houses <= 0) return false;
+      if (G.mode === 'classic' || G.mode === 'fast') {
+        const groupSqs = BOARD.filter(s => s.group === sq.group);
+        const maxH = Math.max(...groupSqs.map(s => G.props[s.id].houses));
+        if (st.houses < maxH) return false;
+      }
+      return true;
+    }
+
+    function sellHouseOn(playerId, sqId) {
+      if (!canSellHouseOn(playerId, sqId)) return false;
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      const pl = G.players[playerId];
+      const refund = Math.floor(sq.houseCost / 2);
+      if (st.houses === 5) {
+        G.hotelsLeft += 1;
+        const backTo = housesNeededForHotel();
+        const used = Math.min(G.housesLeft, backTo);
+        G.housesLeft -= used;
+        st.houses = used;
+      } else {
+        G.housesLeft += 1;
+        st.houses -= 1;
+      }
+      pl.cash += refund;
+      addLog(`🔨 <strong>${pl.name}</strong> bán giải tỏa công trình tại <strong>${sq.name}</strong> (+${fmt$(refund)}).`);
+      sfxCash();
+      checkPendingDebtSatisfied();
+      renderAll();
+      return true;
+    }
+
+    function canMortgage(playerId, sqId) {
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      if (!st || st.owner !== playerId || st.mortgaged) return false;
+      if (sq.type === 'prop') {
+        // Must have no houses on the property (or whole group in classic)
+        if (G.mode === 'classic' || G.mode === 'fast') {
+          const anyH = BOARD.filter(s => s.group === sq.group).some(s => G.props[s.id].houses > 0);
+          if (anyH) return false;
+        } else if (st.houses > 0) return false;
+      }
+      return true;
+    }
+
+    function mortgageProp(playerId, sqId) {
+      if (!canMortgage(playerId, sqId)) return false;
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      const pl = G.players[playerId];
+      st.mortgaged = true;
+      pl.cash += sq.mortgage;
+      addLog(`📄 <strong>${pl.name}</strong> cầm cố <strong>${sq.name}</strong> nhận <strong>+${fmt$(sq.mortgage)}</strong>.`);
+      sfxCash();
+      checkPendingDebtSatisfied();
+      renderAll();
+      return true;
+    }
+
+    function unmortgageProp(playerId, sqId) {
+      const sq = BOARD[sqId];
+      const st = G.props[sqId];
+      const pl = G.players[playerId];
+      if (!st || st.owner !== playerId || !st.mortgaged) return false;
+      const cost = Math.ceil(sq.mortgage * 1.1);
+      if (pl.cash < cost) return false;
+      st.mortgaged = false;
+      pl.cash -= cost;
+      addLog(`✅ <strong>${pl.name}</strong> chuộc lại <strong>${sq.name}</strong> (-${fmt$(cost)} gồm 10% lãi).`);
+      sfxPay();
+      renderAll();
+      return true;
+    }
+
+    function computeRent(sq, diceSum, mod = null) {
+      const st = G.props[sq.id];
+      if (!st || st.owner === null || st.mortgaged) return 0;
+      const ownerId = st.owner;
+      if (sq.type === 'prop') {
+        if (st.houses === 0) {
+          const base = sq.rents[0];
+          return ownsFullGroup(ownerId, sq.group) ? base * 2 : base;
+        }
+        return sq.rents[st.houses];
+      }
+      if (sq.type === 'bus') {
+        const count = BOARD.filter(s => s.type === 'bus' && G.props[s.id].owner === ownerId && !G.props[s.id].mortgaged).length;
+        const base = [0, 25, 50, 100, 200][Math.max(1, count)];
+        return mod === 'doubleBus' ? base * 2 : base;
+      }
+      if (sq.type === 'util') {
+        const count = BOARD.filter(s => s.type === 'util' && G.props[s.id].owner === ownerId && !G.props[s.id].mortgaged).length;
+        const mult = (mod === 'tenUtil' || count >= 2) ? 10 : 4;
+        return diceSum * mult;
+      }
+      return 0;
+    }
+
+    function computeNetWorth(playerId) {
+      const pl = G.players[playerId];
+      let total = pl.cash;
+      Object.entries(G.props).forEach(([id, st]) => {
+        if (st.owner === playerId) {
+          const sq = BOARD[Number(id)];
+          total += st.mortgaged ? sq.mortgage : sq.price;
+          if (st.houses > 0) {
+            const count = st.houses === 5 ? (housesNeededForHotel() + 1) : st.houses;
+            total += count * sq.houseCost;
+          }
+        }
+      });
+      return total;
+    }
+
+    // =========================================================================
+    // 5. TURN EXECUTION, MOVEMENT, CARDS & DEBT RESOLUTION
+    // =========================================================================
+
+    function chargePlayer(debtorId, creditorId, amount, reason, onPaid, customLog = null) {
+      const debtor = G.players[debtorId];
+      if (amount <= 0) {
+        if (onPaid) onPaid();
+        return;
+      }
+      if (debtor.cash >= amount) {
+        debtor.cash -= amount;
+        if (customLog) {
+          addLog(customLog);
+        } else if (creditorId !== null) {
+          G.players[creditorId].cash += amount;
+          addLog(`💸 <strong>${debtor.name}</strong> trả <strong>${fmt$(amount)}</strong> cho <strong>${G.players[creditorId].name}</strong> (${reason}).`);
+        } else {
+          addLog(`💸 <strong>${debtor.name}</strong> nộp <strong>${fmt$(amount)}</strong> cho Ngân Hàng (${reason}).`);
+        }
+        sfxPay();
+        renderAll();
+        if (onPaid) onPaid();
+        return;
+      }
+
+      // Insufficient cash!
+      if (debtor.isAI) {
+        aiRaiseFunds(debtorId, amount);
+        if (debtor.cash >= amount) {
+          chargePlayer(debtorId, creditorId, amount, reason, onPaid, customLog);
+        } else {
+          declareBankruptcy(debtorId, creditorId, reason);
+        }
+        return;
+      }
+
+      // Human player enters debt resolution phase
+      G.pendingDebt = { debtorId, creditorId, amount, reason, onPaid, customLog };
+      G.phase = 'debt';
+      addLog(`⚠️ <strong>${debtor.name}</strong> thiếu tiền (cần ${fmt$(amount)} cho ${reason}, hiện có ${fmt$(debtor.cash)}). Hãy bán nhà hoặc cầm cố đất!`);
+      renderAll();
+    }
+
+    function checkPendingDebtSatisfied() {
+      if (!G.pendingDebt) return;
+      const d = G.pendingDebt;
+      const pl = G.players[d.debtorId];
+      if (pl.cash >= d.amount) {
+        G.pendingDebt = null;
+        chargePlayer(d.debtorId, d.creditorId, d.amount, d.reason, d.onPaid, d.customLog);
+      }
+    }
+
+    function aiRaiseFunds(playerId, targetAmount) {
+      const pl = G.players[playerId];
+      // 1. Sell houses from cheapest groups first
+      let guard = 0;
+      while (pl.cash < targetAmount && guard++ < 60) {
+        const sellable = Object.keys(G.props).map(Number).filter(id => canSellHouseOn(playerId, id));
+        if (sellable.length === 0) break;
+        sellable.sort((a, b) => BOARD[a].price - BOARD[b].price);
+        sellHouseOn(playerId, sellable[0]);
+      }
+      // 2. Mortgage unmortgaged properties from cheapest first
+      guard = 0;
+      while (pl.cash < targetAmount && guard++ < 40) {
+        const mortg = Object.keys(G.props).map(Number).filter(id => canMortgage(playerId, id));
+        if (mortg.length === 0) break;
+        mortg.sort((a, b) => BOARD[a].mortgage - BOARD[b].mortgage);
+        mortgageProp(playerId, mortg[0]);
+      }
+    }
+
+    function declareBankruptcy(debtorId, creditorId, reason) {
+      const debtor = G.players[debtorId];
+      debtor.bankrupt = true;
+      G.pendingDebt = null;
+
+      // Liquidate houses to bank first
+      Object.entries(G.props).forEach(([id, st]) => {
+        if (st.owner === debtorId) {
+          const sq = BOARD[Number(id)];
+          if (st.houses > 0) {
+            if (st.houses === 5) G.hotelsLeft += 1;
+            else G.housesLeft += st.houses;
+            debtor.cash += Math.floor(sq.houseCost / 2) * (st.houses === 5 ? housesNeededForHotel() + 1 : st.houses);
+            st.houses = 0;
+          }
+          if (creditorId !== null) {
+            st.owner = creditorId;
+          } else {
+            st.owner = null;
+            st.mortgaged = false;
+          }
+        }
+      });
+
+      if (creditorId !== null) {
+        G.players[creditorId].cash += Math.max(0, debtor.cash);
+        G.players[creditorId].jailFreeCards.push(...debtor.jailFreeCards);
+      } else {
+        debtor.jailFreeCards.forEach(dk => {
+          if (dk === 'chance') G.chanceDeck.push(8);
+          else G.chestDeck.push(12);
+        });
+      }
+      debtor.cash = 0;
+      debtor.jailFreeCards = [];
+
+      addLog(`💥 <strong>${debtor.name}</strong> đã <strong>PHÁ SẢN</strong> vì không đủ tiền trả ${reason}!`);
+      sfxJail();
+
+      // Check win condition
+      const alive = activePlayers();
+      if (alive.length <= 1 || G.mode === 'fast') {
+        finishGame();
+        return;
+      }
+
+      if (G.turn === debtorId) {
+        nextTurn(true);
+      } else {
+        renderAll();
+      }
+    }
+
+    function finishGame() {
+      G.phase = 'gameOver';
+      clearTimeout(G.aiTimer);
+      const ranked = G.players.slice().sort((a, b) => {
+        if (a.bankrupt !== b.bankrupt) return a.bankrupt ? 1 : -1;
+        return computeNetWorth(b.id) - computeNetWorth(a.id);
+      });
+      const winner = ranked[0];
+      addLog(`🏆 <strong>${winner.name}</strong> trở thành <strong>TỶ PHÚ CHIẾN THẮNG</strong> với tổng tài sản <strong>${fmt$(computeNetWorth(winner.id))}</strong>!`);
+      sfxCash();
+      renderAll();
+
+      showModal(
+        '🏆 Vinh Danh Tỷ Phú Chiến Thắng!',
+        `
+          <div class="text-center space-y-3 py-2">
+            <div class="text-4xl">👑</div>
+            <div class="text-lg font-black" style="color:${winner.color};">${winner.name}</div>
+            <p class="text-xs text-[var(--muted-foreground,#64748b)]">
+              Tổng tài sản quy đổi: <strong class="text-[var(--foreground,#0f172a)] font-mono">${fmt$(computeNetWorth(winner.id))}</strong>
+            </p>
+            <div class="space-y-1.5 text-left pt-2">
+              ${ranked.map((p, i) => `
+                <div class="flex items-center justify-between p-2 rounded-lg bg-[var(--content,#f1f5f9)] border border-[var(--border,#cbd5e1)] text-xs">
+                  <span class="font-bold">#${i+1} ${p.name} ${p.bankrupt ? '(Phá sản)' : ''}</span>
+                  <span class="font-mono font-bold">${fmt$(computeNetWorth(p.id))}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `,
+        `<button onclick="closeModal();openSetupModal();" class="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">Chơi Ván Mới</button>`
+      );
+    }
+
+    function rollDiceAction() {
+      if (G.phase !== 'roll') return;
+      const pl = currentPlayer();
+      if (pl.bankrupt) { nextTurn(true); return; }
+
+      G.phase = 'moving';
+      sfxDice();
+      const d1El = document.getElementById('die-1');
+      const d2El = document.getElementById('die-2');
+      d1El.classList.add('dice-rolling');
+      d2El.classList.add('dice-rolling');
+
+      setTimeout(() => {
+        d1El.classList.remove('dice-rolling');
+        d2El.classList.remove('dice-rolling');
+        const d1 = Math.floor(Math.random() * 6) + 1;
+        const d2 = Math.floor(Math.random() * 6) + 1;
+        const sum = d1 + d2;
+        const isDouble = (d1 === d2);
+        G.lastRoll = [d1, d2];
+        G.rolledDouble = isDouble;
+
+        d1El.textContent = d1;
+        d2El.textContent = d2;
+        document.getElementById('dice-status').innerHTML =
+          `<strong>${pl.name}</strong> tung được <strong>${d1} + ${d2} = ${sum}</strong>${isDouble ? ' <span class="text-amber-500">(SỐ ĐÔI!)</span>' : ''}`;
+
+        if (pl.inJail) {
+          handleJailRoll(pl, d1, d2, isDouble);
+          return;
+        }
+
+        if (isDouble) {
+          G.doublesCount += 1;
+          if (G.doublesCount >= 3) {
+            addLog(`🚔 <strong>${pl.name}</strong> tung số đôi 3 lần liên tiếp → <strong>Vào Tù ngay lập tức!</strong>`);
+            sendToJail(pl);
+            return;
+          }
+        } else {
+          G.doublesCount = 0;
+        }
+
+        addLog(`🎲 <strong>${pl.name}</strong> tung <strong>${d1} + ${d2} = ${sum}</strong>${isDouble ? ' (Số đôi!)' : ''}.`);
+        animateMove(pl, sum);
+      }, 360);
+    }
+
+    function handleJailRoll(pl, d1, d2, isDouble) {
+      const sum = d1 + d2;
+      if (isDouble) {
+        pl.inJail = false;
+        pl.jailTurns = 0;
+        G.rolledDouble = false; // Per Monopoly rules, rolling double to escape jail does NOT grant an extra roll
+        addLog(`🔓 <strong>${pl.name}</strong> tung số đôi (${d1}-${d2}) nên được <strong>Ra Tù miễn phí</strong>!`);
+        animateMove(pl, sum);
+      } else {
+        pl.jailTurns += 1;
+        if (pl.jailTurns >= 3) {
+          addLog(`⚖️ <strong>${pl.name}</strong> đã đủ 3 lượt trong tù (tung ${d1}+${d2}), phải đóng phạt <strong>$50</strong> để ra tù và đi ${sum} bước.`);
+          pl.inJail = false;
+          pl.jailTurns = 0;
+          chargePlayer(pl.id, null, 50, 'phạt ra tù lượt thứ 3', () => {
+            animateMove(pl, sum);
+          });
+        } else {
+          addLog(`🔒 <strong>${pl.name}</strong> tung ${d1}+${d2} (không ra đôi), tiếp tục ở tù (lượt ${pl.jailTurns}/3).`);
+          G.phase = 'endTurn';
+          renderAll();
+          scheduleAIIfNeeded();
+        }
+      }
+    }
+
+    function payJailFine() {
+      const pl = currentPlayer();
+      if (!pl.inJail || G.phase !== 'roll') return;
+      if (pl.cash < 50) return;
+      pl.cash -= 50;
+      pl.inJail = false;
+      pl.jailTurns = 0;
+      addLog(`💵 <strong>${pl.name}</strong> đóng phạt <strong>$50</strong> để ra tù ngay.`);
+      sfxPay();
+      renderAll();
+    }
+
+    function useJailFreeCard() {
+      const pl = currentPlayer();
+      if (!pl.inJail || G.phase !== 'roll' || pl.jailFreeCards.length === 0) return;
+      const deck = pl.jailFreeCards.pop();
+      if (deck === 'chance') G.chanceDeck.push(8);
+      else G.chestDeck.push(12);
+      pl.inJail = false;
+      pl.jailTurns = 0;
+      addLog(`🕊️ <strong>${pl.name}</strong> dùng thẻ <strong>Tự Do Ra Tù</strong>!`);
+      sfxCard();
+      renderAll();
+    }
+
+    function sendToJail(pl) {
+      pl.pos = 10;
+      pl.inJail = true;
+      pl.jailTurns = 0;
+      G.rolledDouble = false;
+      G.doublesCount = 0;
+      G.phase = 'endTurn';
+      sfxJail();
+      renderAll();
+      scheduleAIIfNeeded();
+    }
+
+    function animateMove(pl, steps, onDone = null) {
+      let left = Math.abs(steps);
+      const dir = steps >= 0 ? 1 : -1;
+      function tick() {
+        if (left <= 0) {
+          if (onDone) onDone();
+          else resolveLanding(pl);
+          return;
+        }
+        const prev = pl.pos;
+        pl.pos = (pl.pos + dir + 40) % 40;
+        if (dir > 0 && pl.pos === 0 && prev === 39) {
+          pl.cash += 200;
+          addLog(`💰 <strong>${pl.name}</strong> đi qua ô <strong>BẮT ĐẦU</strong> → Lãnh lương <strong>+$200</strong>!`);
+          sfxCash();
+        }
+        sfxStep();
+        left -= 1;
+        renderBoard();
+        renderPlayers();
+        setTimeout(tick, 130);
+      }
+      tick();
+    }
+
+    function moveDirectTo(pl, targetPos, passGoReward = true) {
+      const steps = (targetPos - pl.pos + 40) % 40;
+      if (steps === 0) {
+        if (passGoReward && targetPos === 0) {
+          pl.cash += 200;
+          addLog(`💰 <strong>${pl.name}</strong> lãnh lương <strong>+$200</strong> tại ô BẮT ĐẦU.`);
+          sfxCash();
+        }
+        resolveLanding(pl);
+        return;
+      }
+      animateMove(pl, steps);
+    }
+
+    function resolveLanding(pl) {
+      const sq = BOARD[pl.pos];
+      const diceSum = G.lastRoll[0] + G.lastRoll[1];
+      const rentMod = G.lastCardRentMod;
+      G.lastCardRentMod = null;
+
+      if (sq.type === 'go') {
+        addLog(`🏁 <strong>${pl.name}</strong> dừng tại ô <strong>BẮT ĐẦU</strong>.`);
+        finishStep();
+        return;
+      }
+      if (sq.type === 'jail') {
+        addLog(`👀 <strong>${pl.name}</strong> ghé <strong>Thăm Tù</strong> (không bị phạt).`);
+        finishStep();
+        return;
+      }
+      if (sq.type === 'park') {
+        addLog(`🚗 <strong>${pl.name}</strong> nghỉ ngơi tại <strong>Bãi Đậu Xe Miễn Phí</strong>.`);
+        finishStep();
+        return;
+      }
+      if (sq.type === 'gojail') {
+        addLog(`👮 <strong>${pl.name}</strong> bước vào ô <strong>VÀO TÙ</strong> → Đi thẳng vào nhà giam!`);
+        sendToJail(pl);
+        return;
+      }
+      if (sq.type === 'chance') {
+        drawCard(pl, 'chance');
+        return;
+      }
+      if (sq.type === 'chest') {
+        drawCard(pl, 'chest');
+        return;
+      }
+      if (sq.type === 'tax') {
+        if (sq.flexible && !pl.isAI) {
+          G.pendingTaxSq = sq;
+          G.phase = 'decision';
+          renderAll();
+          return;
+        }
+        const tenPct = Math.round(computeNetWorth(pl.id) * 0.1);
+        const amt = sq.flexible ? Math.min(200, tenPct) : sq.amount;
+        chargePlayer(pl.id, null, amt, sq.name, () => finishStep());
+        return;
+      }
+
+      // Property / Bus / Utility
+      const st = G.props[sq.id];
+      if (st.owner === null) {
+        const price = getBuyPrice(sq);
+        if (pl.isAI) {
+          if (pl.cash >= price + 120 || (pl.cash >= price && Object.values(G.props).filter(x => x.owner === pl.id).length < 3)) {
+            buyProperty(pl.id, sq.id);
+          } else {
+            addLog(`⏭️ <strong>${pl.name}</strong> bỏ qua không mua <strong>${sq.name}</strong>.`);
+          }
+          finishStep();
+        } else {
+          G.pendingBuySq = sq;
+          G.phase = 'decision';
+          renderAll();
+        }
+        return;
+      }
+
+      if (st.owner === pl.id) {
+        addLog(`🏡 <strong>${pl.name}</strong> ghé thăm khu đất của mình: <strong>${sq.name}</strong>.`);
+        // Childhood convenience: allow building right away if desired (human can click Xây Nhà)
+        finishStep();
+        return;
+      }
+
+      if (st.mortgaged) {
+        addLog(`📄 <strong>${sq.name}</strong> đang bị cầm cố → <strong>${pl.name}</strong> không phải trả tiền thuê!`);
+        finishStep();
+        return;
+      }
+
+      const rent = computeRent(sq, diceSum, rentMod);
+      chargePlayer(pl.id, st.owner, rent, `tiền thuê ${sq.name}`, () => finishStep());
+    }
+
+    function buyProperty(playerId, sqId) {
+      const pl = G.players[playerId];
+      const sq = BOARD[sqId];
+      const price = getBuyPrice(sq);
+      if (pl.cash < price) return false;
+      pl.cash -= price;
+      G.props[sqId].owner = playerId;
+      G.pendingBuySq = null;
+      addLog(`🏷️ <strong>${pl.name}</strong> mua <strong>${sq.name}</strong> với giá <strong>${fmt$(price)}</strong>.`);
+      sfxCash();
+      return true;
+    }
+
+    function humanBuyDecision(wantBuy) {
+      const pl = currentPlayer();
+      const sq = G.pendingBuySq;
+      if (!sq) return;
+      G.pendingBuySq = null;
+      if (wantBuy) {
+        buyProperty(pl.id, sq.id);
+      } else {
+        addLog(`⏭️ <strong>${pl.name}</strong> từ chối mua <strong>${sq.name}</strong>.`);
+      }
+      finishStep();
+    }
+
+    function humanTaxDecision(mode) {
+      const pl = currentPlayer();
+      const sq = G.pendingTaxSq;
+      if (!sq) return;
+      G.pendingTaxSq = null;
+      const amt = mode === 'percent' ? Math.round(computeNetWorth(pl.id) * 0.1) : 200;
+      chargePlayer(pl.id, null, amt, `${sq.name} (${mode === 'percent' ? '10% tài sản' : '$200'})`, () => finishStep());
+    }
+
+    function drawCard(pl, deckType) {
+      sfxCard();
+      const isChance = (deckType === 'chance');
+      const deck = isChance ? G.chanceDeck : G.chestDeck;
+      if (deck.length === 0) {
+        const refill = shuffle((isChance ? CHANCE_CARDS : CHEST_CARDS).map((_, i) => i));
+        deck.push(...refill);
+      }
+      const cardIdx = deck.shift();
+      const card = isChance ? CHANCE_CARDS[cardIdx] : CHEST_CARDS[cardIdx];
+      if (card.action !== 'jailFree') {
+        deck.push(cardIdx);
+      }
+
+      addLog(`${isChance ? '🔴 <strong>Cơ Hội</strong>' : '🟡 <strong>Khí Vận</strong>'} #${card.no} (${pl.name}): <strong>${card.title}</strong> – ${card.desc}`);
+
+      const executeCard = () => {
+        if (card.action === 'gain') {
+          pl.cash += card.amount;
+          sfxCash();
+          finishStep();
+        } else if (card.action === 'pay') {
+          chargePlayer(pl.id, null, card.amount, card.title, () => finishStep());
+        } else if (card.action === 'payEach') {
+          const others = activePlayers().filter(o => o.id !== pl.id);
+          const total = others.length * card.amount;
+          chargePlayer(
+            pl.id,
+            null,
+            total,
+            `${card.title} (${others.length} người × $${card.amount})`,
+            () => {
+              others.forEach(o => { o.cash += card.amount; });
+              finishStep();
+            },
+            `💸 <strong>${pl.name}</strong> trả mỗi người chơi khác <strong>${fmt$(card.amount)}</strong> (tổng ${fmt$(total)} – ${card.title}).`
+          );
+        } else if (card.action === 'collectEach') {
+          const others = activePlayers().filter(o => o.id !== pl.id);
+          others.forEach(o => {
+            const paid = Math.min(o.cash, card.amount);
+            o.cash -= paid;
+            pl.cash += paid;
+          });
+          sfxCash();
+          finishStep();
+        } else if (card.action === 'repairs') {
+          let h = 0, ht = 0;
+          Object.values(G.props).forEach(st => {
+            if (st.owner === pl.id && st.houses > 0) {
+              if (st.houses === 5) ht += 1;
+              else h += st.houses;
+            }
+          });
+          const cost = h * card.house + ht * card.hotel;
+          addLog(`🔧 <strong>${pl.name}</strong> có ${h} nhà, ${ht} khách sạn → phí sửa chữa <strong>${fmt$(cost)}</strong>.`);
+          chargePlayer(pl.id, null, cost, card.title, () => finishStep());
+        } else if (card.action === 'jail') {
+          sendToJail(pl);
+        } else if (card.action === 'jailFree') {
+          pl.jailFreeCards.push(card.deck);
+          finishStep();
+        } else if (card.action === 'back') {
+          animateMove(pl, -card.steps);
+        } else if (card.action === 'goto') {
+          moveDirectTo(pl, card.target, true);
+        } else if (card.action === 'nearestBus') {
+          const buses = [5, 15, 25, 35];
+          const target = buses.find(b => b > pl.pos) ?? 5;
+          G.lastCardRentMod = 'doubleBus';
+          moveDirectTo(pl, target, true);
+        } else if (card.action === 'nearestUtil') {
+          const utils = [12, 28];
+          const target = utils.find(u => u > pl.pos) ?? 12;
+          G.lastCardRentMod = 'tenUtil';
+          // Per card text, roll fresh dice if owned
+          G.lastRoll = [Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1];
+          moveDirectTo(pl, target, true);
+        }
+      };
+
+      if (pl.isAI) {
+        setTimeout(executeCard, 550);
+      } else {
+        // Show authentic Vĩnh Phát styled red/yellow card popup!
+        const bg = isChance ? '#dc2626' : '#facc15';
+        const fg = isChance ? '#ffffff' : '#18181b';
+        const border = isChance ? '#7f1d1d' : '#a16207';
+        showModal(
+          isChance ? '🔴 Rút Thẻ Cơ Hội' : '🟡 Rút Thẻ Khí Vận',
+          `
+            <div class="rounded-xl p-5 space-y-3 shadow-md" style="background:${bg};color:${fg};border:3px solid ${border};">
+              <div class="flex items-center justify-between text-xs font-extrabold uppercase opacity-90">
+                <span>${isChance ? 'Cơ Hội' : 'Khí Vận'}</span>
+                <span>#${card.no}</span>
+              </div>
+              <div class="text-xl font-black leading-tight">${card.title}</div>
+              <div class="text-sm font-semibold leading-relaxed">${card.desc}</div>
+            </div>
+          `,
+          `<button id="btn-accept-card" class="px-4 py-2 rounded-lg text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">Thực hiện lệnh thẻ</button>`,
+          false
+        );
+        document.getElementById('btn-accept-card').onclick = () => {
+          closeModal();
+          executeCard();
+        };
+      }
+    }
+
+    function finishStep() {
+      if (G.phase === 'gameOver' || G.phase === 'debt') return;
+      const pl = currentPlayer();
+      if (G.rolledDouble && !pl.inJail && !pl.bankrupt) {
+        G.phase = 'roll';
+        addLog(`✨ <strong>${pl.name}</strong> được tung thêm 1 lượt nhờ số đôi!`);
+      } else {
+        G.phase = 'endTurn';
+      }
+      renderAll();
+      scheduleAIIfNeeded();
+    }
+
+    function nextTurn(force = false) {
+      if (!force && G.phase !== 'endTurn') return;
+      G.doublesCount = 0;
+      G.rolledDouble = false;
+      G.pendingBuySq = null;
+      G.pendingTaxSq = null;
+
+      const n = G.players.length;
+      let tries = 0;
+      do {
+        G.turn = (G.turn + 1) % n;
+        if (G.turn === 0) G.round += 1;
+        tries += 1;
+      } while (G.players[G.turn].bankrupt && tries <= n);
+
+      G.phase = 'roll';
+      renderAll();
+      scheduleAIIfNeeded();
+    }
+
+    function scheduleAIIfNeeded() {
+      clearTimeout(G.aiTimer);
+      if (G.phase === 'gameOver' || G.phase === 'moving' || G.phase === 'debt') return;
+      const pl = currentPlayer();
+      if (!pl || !pl.isAI || pl.bankrupt) return;
+
+      G.aiTimer = setTimeout(() => {
+        if (G.phase === 'roll') {
+          if (pl.inJail) {
+            if (pl.jailFreeCards.length > 0) {
+              useJailFreeCard();
+            } else if (pl.cash >= 250 && Object.values(G.props).filter(x => x.owner === null).length > 8) {
+              payJailFine();
+            }
+          }
+          rollDiceAction();
+        } else if (G.phase === 'endTurn') {
+          // AI opportunistically unmortgages or builds houses if rich
+          aiSmartManage(pl.id);
+          nextTurn();
+        }
+      }, 650);
+    }
+
+    function aiSmartManage(playerId) {
+      const pl = G.players[playerId];
+      // Unmortgage if cash comfortable
+      Object.entries(G.props).forEach(([id, st]) => {
+        if (st.owner === playerId && st.mortgaged) {
+          const cost = Math.ceil(BOARD[Number(id)].mortgage * 1.1);
+          if (pl.cash >= cost + 250) unmortgageProp(playerId, Number(id));
+        }
+      });
+      // Build up to 2 structures per turn if cash reserve >= 220
+      for (let k = 0; k < 2; k++) {
+        const buildable = Object.keys(G.props).map(Number).filter(id => {
+          const c = canBuildOn(playerId, id);
+          return c.ok && pl.cash >= c.cost + 220;
+        });
+        if (buildable.length === 0) break;
+        buildable.sort((a, b) => BOARD[b].price - BOARD[a].price);
+        buildOn(playerId, buildable[0]);
+      }
+    }
+
+    // =========================================================================
+    // 6. BOARD, PANEL & GALLERY RENDERING
+    // =========================================================================
+
+    function getGridCoords(sqId) {
+      // Bottom-left is GO (0): row 11, col 1 -> UP left col -> RIGHT top row -> DOWN right col -> LEFT bottom row
+      if (sqId === 0)  return { r: 11, c: 1, side: 'corner' };
+      if (sqId < 10)   return { r: 11 - sqId, c: 1, side: 'left' };
+      if (sqId === 10) return { r: 1, c: 1, side: 'corner' };
+      if (sqId < 20)   return { r: 1, c: 1 + (sqId - 10), side: 'top' };
+      if (sqId === 20) return { r: 1, c: 11, side: 'corner' };
+      if (sqId < 30)   return { r: 1 + (sqId - 20), c: 11, side: 'right' };
+      if (sqId === 30) return { r: 11, c: 11, side: 'corner' };
+      return { r: 11, c: 11 - (sqId - 30), side: 'bottom' };
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('game-board');
+      const curPl = currentPlayer();
+      let html = '';
+
+      BOARD.forEach(sq => {
+        const { r, c, side } = getGridCoords(sq.id);
+        const st = G.props[sq.id];
+        const isCurrent = curPl && !curPl.bankrupt && curPl.pos === sq.id;
+        const mortgagedCls = st && st.mortgaged ? 'mortgaged-cell' : '';
+        const sideCls = side === 'corner' ? 'vp-corner' : `vp-cell-${side}`;
+        const pawnsHere = G.players.filter(p => !p.bankrupt && p.pos === sq.id);
+
+        let inner = '';
+        if (sq.type === 'go') {
+          inner = `
+            <div class="text-[10px] font-bold text-red-700 leading-tight">Lãnh $200</div>
+            <div class="text-xs sm:text-sm font-black text-red-700 tracking-tight">BẮT ĐẦU</div>
+            <div class="text-base font-black text-red-600 leading-none">↑</div>
+          `;
+        } else if (sq.type === 'jail') {
+          inner = `
+            <div class="text-[9px] font-bold text-red-700">THĂM TÙ</div>
+            <div class="w-9 h-9 rounded bg-zinc-200 border-2 border-zinc-700 flex items-center justify-center text-lg leading-none" style="background-image:repeating-linear-gradient(90deg,transparent,transparent 5px,rgba(39,39,42,0.45) 5px,rgba(39,39,42,0.45) 7px);">
+              😟
+            </div>
+            <div class="text-[9px] font-extrabold text-zinc-800">Ở TÙ</div>
+          `;
+        } else if (sq.type === 'park') {
+          inner = `
+            <div class="text-[9px] font-extrabold text-red-700 leading-tight">BÃI ĐẬU XE</div>
+            <div class="text-xl leading-none my-0.5">🚗</div>
+            <div class="text-[9px] font-extrabold text-red-700 leading-tight">MIỄN PHÍ</div>
+          `;
+        } else if (sq.type === 'gojail') {
+          inner = `
+            <div class="text-xl leading-none">👮‍♀️</div>
+            <div class="text-[10px] font-black text-red-700 leading-tight mt-0.5">VÀO TÙ</div>
+          `;
+        } else if (sq.type === 'prop') {
+          const grp = GROUPS[sq.group];
+          const isVertBar = (side === 'left' || side === 'right');
+          let structs = '';
+          if (st.houses === 5) structs = `<span class="vp-hotel-pip" title="Khách Sạn"></span>`;
+          else if (st.houses > 0) structs = Array(st.houses).fill(`<span class="vp-house-pip" title="Nhà"></span>`).join('');
+          const bar = `<div class="${isVertBar ? 'vp-bar-v' : 'vp-bar-h'}" style="background:${grp.color};">${structs}</div>`;
+          const body = `
+            <div class="vp-cell-body">
+              <div class="vp-cell-name">${sq.name}</div>
+              <div class="vp-cell-price">$${sq.price}</div>
+            </div>
+          `;
+          inner = bar + body;
+        } else if (sq.type === 'chance') {
+          inner = `
+            <div class="vp-cell-body justify-center gap-0.5">
+              <div class="vp-cell-name text-zinc-800">CƠ HỘI</div>
+              <div class="text-xl sm:text-2xl font-black text-red-600 leading-none">?</div>
+            </div>
+          `;
+        } else if (sq.type === 'chest') {
+          inner = `
+            <div class="vp-cell-body justify-center gap-0.5" style="background:#fde047;">
+              <div class="vp-cell-name text-amber-950">KHÍ VẬN</div>
+              <div class="text-base leading-none">💰</div>
+            </div>
+          `;
+        } else if (sq.type === 'bus') {
+          inner = `
+            <div class="vp-cell-body">
+              <div class="vp-cell-name">${sq.name.replace('BẾN XE ', 'BX ')}</div>
+              <div class="text-sm leading-none">🚌</div>
+              <div class="vp-cell-price">$${sq.price}</div>
+            </div>
+          `;
+        } else if (sq.type === 'util') {
+          inner = `
+            <div class="vp-cell-body">
+              <div class="vp-cell-name">${sq.name.replace('CÔNG TY ', 'CTY ')}</div>
+              <div class="text-sm leading-none">${sq.icon === 'bulb' ? '💡' : '🚰'}</div>
+              <div class="vp-cell-price">$${sq.printedPrice}</div>
+            </div>
+          `;
+        } else if (sq.type === 'tax') {
+          inner = `
+            <div class="vp-cell-body justify-center gap-0.5">
+              <div class="vp-cell-name text-red-800">${sq.name}</div>
+              <div class="vp-cell-price">${sq.sub}</div>
+            </div>
+          `;
+        }
+
+        const ownerDot = (st && st.owner !== null)
+          ? `<span class="vp-owner-tag" style="background:${G.players[st.owner].color};" title="Chủ: ${G.players[st.owner].name}"></span>`
+          : '';
+
+        const pawnsHTML = pawnsHere.length ? `
+          <div class="vp-pawns-layer">
+            ${pawnsHere.map(p => `
+              <div class="vp-pawn ${p.id === G.turn ? 'current-turn' : ''}" style="background:${p.color};" title="${p.name}">
+                ${p.short}
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        html += `
+          <div class="vp-cell ${sideCls} ${mortgagedCls} ${isCurrent ? 'active-highlight' : ''}"
+               style="grid-row:${r};grid-column:${c};"
+               onclick="inspectSquare(${sq.id})"
+               title="${sq.name}">
+            ${inner}
+            ${ownerDot}
+            ${pawnsHTML}
+          </div>
+        `;
+      });
+
+      // Center of the board
+      html += `
+        <div class="vp-center">
+          <div class="vp-deck-chance" onclick="switchTab('money')" title="Xem đủ 16 thẻ Cơ Hội">CƠ HỘI</div>
+          <div class="vp-deck-chest" onclick="switchTab('money')" title="Xem đủ 16 thẻ Khí Vận">KHÍ VẬN</div>
+          ${hugoCenterSVG()}
+          <div class="text-center -mt-3 pointer-events-none select-none" style="transform: rotate(-16deg);">
+            <span class="text-xl sm:text-3xl font-black tracking-tight" style="color:#dc2626;text-shadow:1px 1px 0 #fff;">
+              CỜ TỶ PHÚ<span style="color:#eab308;">!</span>
+            </span>
+          </div>
+        </div>
+      `;
+
+      boardEl.innerHTML = html;
+    }
+
+    function renderPlayers() {
+      const el = document.getElementById('players-list');
+      document.getElementById('round-counter').textContent = `Vòng ${G.round}`;
+      document.getElementById('bank-stock-badge').textContent = `Kho Ngân Hàng: ${G.housesLeft} nhà • ${G.hotelsLeft} KS`;
+
+      el.innerHTML = G.players.map(p => {
+        const ownedCount = Object.values(G.props).filter(st => st.owner === p.id).length;
+        const isTurn = p.id === G.turn && !p.bankrupt;
+        const sqName = BOARD[p.pos].name;
+        return `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg border transition ${isTurn ? 'border-[var(--primary,#dc2626)] bg-[var(--content,#f1f5f9)] shadow-xs' : 'border-[var(--border,#cbd5e1)] bg-transparent'} ${p.bankrupt ? 'opacity-45 line-through' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black text-white shrink-0" style="background:${p.color};">
+                ${p.short}
+              </span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold truncate text-[var(--foreground,#0f172a)]">
+                  ${p.name} ${p.isAI ? '<span class="text-[10px] font-normal text-[var(--muted-foreground,#64748b)]">(Máy)</span>' : ''}
+                  ${p.inJail ? '<span class="text-[10px] px-1 rounded bg-red-600 text-white ml-1">Ở Tù</span>' : ''}
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground,#64748b)] truncate">
+                  Ô: ${sqName} • ${ownedCount} đất${p.jailFreeCards.length ? ` • ${p.jailFreeCards.length} thẻ ra tù` : ''}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-black font-mono text-[var(--foreground,#0f172a)]">${fmt$(p.cash)}</div>
+              <div class="text-[10px] font-mono text-[var(--muted-foreground,#64748b)]">TS: ${fmt$(computeNetWorth(p.id))}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTurnPanel() {
+      const pl = currentPlayer();
+      if (!pl) return;
+      document.getElementById('turn-player-dot').style.background = pl.color;
+      document.getElementById('turn-player-name').textContent = pl.name + (pl.isAI ? ' (Máy)' : '');
+      document.getElementById('turn-player-cash').textContent = fmt$(pl.cash);
+
+      const act = document.getElementById('action-area');
+
+      if (G.phase === 'gameOver') {
+        act.innerHTML = `
+          <button onclick="openSetupModal()" class="w-full py-2.5 rounded-lg text-xs font-extrabold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">
+            Ván đấu đã kết thúc – Chơi Ván Mới
+          </button>
+        `;
+        return;
+      }
+
+      if (pl.isAI) {
+        act.innerHTML = `
+          <div class="w-full py-2.5 px-3 rounded-lg text-xs font-semibold text-center bg-[var(--content,#f1f5f9)] border border-[var(--border,#cbd5e1)] text-[var(--muted-foreground,#64748b)]">
+            🤖 ${pl.name} đang suy nghĩ và thao tác...
+          </div>
+        `;
+        return;
+      }
+
+      if (G.phase === 'debt' && G.pendingDebt) {
+        const d = G.pendingDebt;
+        act.innerHTML = `
+          <div class="p-2.5 rounded-lg border border-red-500/60 bg-red-500/10 text-xs space-y-2">
+            <div class="font-bold text-red-500">Thiếu tiền! Cần trả ${fmt$(d.amount)} (${d.reason})</div>
+            <div class="text-[var(--muted-foreground,#64748b)]">Hiện có ${fmt$(pl.cash)}. Hãy mở mục <strong>Xây Nhà / Cầm Cố</strong> để bán nhà hoặc cầm cố đất!</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openPortfolioModal()" class="py-2 rounded-lg font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">Bán nhà / Cầm cố</button>
+              <button onclick="declareBankruptcy(${d.debtorId}, ${d.creditorId === null ? 'null' : d.creditorId}, '${d.reason.replace(/'/g, '')}')" class="py-2 rounded-lg font-bold bg-red-600 text-white cursor-pointer">Tuyên bố Phá sản</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (G.phase === 'decision' && G.pendingBuySq) {
+        const sq = G.pendingBuySq;
+        const price = getBuyPrice(sq);
+        const canAfford = pl.cash >= price;
+        act.innerHTML = `
+          <div class="p-2.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-extrabold">Mua ${sq.name}?</span>
+              <span class="font-mono font-black text-[var(--primary,#dc2626)]">${fmt$(price)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="humanBuyDecision(true)" ${canAfford ? '' : 'disabled'} class="py-2 rounded-lg text-xs font-extrabold cursor-pointer ${canAfford ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-zinc-400 text-zinc-200 cursor-not-allowed'}">
+                Mua ngay (${fmt$(price)})
+              </button>
+              <button onclick="humanBuyDecision(false)" class="py-2 rounded-lg text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">
+                Bỏ qua
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (G.phase === 'decision' && G.pendingTaxSq) {
+        const tenPct = Math.round(computeNetWorth(pl.id) * 0.1);
+        act.innerHTML = `
+          <div class="p-2.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] space-y-2">
+            <div class="text-xs font-extrabold">Chọn cách đóng Thuế Thu Nhập:</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="humanTaxDecision('fixed')" class="py-2 rounded-lg text-xs font-bold bg-amber-600 text-white cursor-pointer">Đóng cố định $200</button>
+              <button onclick="humanTaxDecision('percent')" class="py-2 rounded-lg text-xs font-bold bg-amber-700 text-white cursor-pointer">Đóng 10% (${fmt$(tenPct)})</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (G.phase === 'roll') {
+        let jailButtons = '';
+        if (pl.inJail) {
+          jailButtons = `
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="payJailFine()" ${pl.cash >= 50 ? '' : 'disabled'} class="py-2 rounded-lg text-xs font-bold border border-[var(--border,#cbd5e1)] bg-amber-600 text-white disabled:opacity-40 cursor-pointer">
+                Trả phạt $50 Ra Tù
+              </button>
+              <button onclick="useJailFreeCard()" ${pl.jailFreeCards.length > 0 ? '' : 'disabled'} class="py-2 rounded-lg text-xs font-bold border border-[var(--border,#cbd5e1)] bg-emerald-600 text-white disabled:opacity-40 cursor-pointer">
+                Dùng Thẻ Ra Tù (${pl.jailFreeCards.length})
+              </button>
+            </div>
+          `;
+        }
+        act.innerHTML = `
+          ${jailButtons}
+          <button onclick="rollDiceAction()" class="w-full py-2.5 rounded-lg text-sm font-black bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] hover:opacity-90 shadow cursor-pointer">
+            🎲 ${pl.inJail ? `Thử tung số đôi ra tù (Lượt ${pl.jailTurns+1}/3)` : 'Tung Xúc Xắc'}
+          </button>
+        `;
+        return;
+      }
+
+      if (G.phase === 'endTurn') {
+        // Quick shortcut if standing on own buildable land
+        const sq = BOARD[pl.pos];
+        let quickBuild = '';
+        if (sq.type === 'prop' && canBuildOn(pl.id, sq.id).ok) {
+          const chk = canBuildOn(pl.id, sq.id);
+          quickBuild = `
+            <button onclick="buildOn(${pl.id}, ${sq.id})" class="w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">
+              ${chk.willBeHotel ? '🏨 Nâng cấp Khách Sạn' : '🏠 Xây 1 Nhà'} tại ${sq.name} (-${fmt$(chk.cost)})
+            </button>
+          `;
+        }
+        act.innerHTML = `
+          ${quickBuild}
+          <button onclick="nextTurn()" class="w-full py-2.5 rounded-lg text-sm font-extrabold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] hover:opacity-90 cursor-pointer">
+            Kết thúc lượt → Người kế tiếp
+          </button>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderBoard();
+      renderPlayers();
+      renderTurnPanel();
+    }
+
+    // =========================================================================
+    // 7. INTERACTIVE MODALS (INSPECT DEED, PORTFOLIO, WALLET, SETUP)
+    // =========================================================================
+
+    let modalClosable = true;
+
+    function showModal(title, bodyHTML, footerHTML = '', closable = true) {
+      modalClosable = closable;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      document.getElementById('modal-footer').innerHTML = footerHTML;
+      document.getElementById('modal-close-btn').style.display = closable ? 'flex' : 'none';
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.remove('hidden');
+      bd.classList.add('flex');
+    }
+
+    function closeModal() {
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.add('hidden');
+      bd.classList.remove('flex');
+    }
+
+    function inspectSquare(sqId) {
+      const sq = BOARD[sqId];
+      if (sq.type === 'prop' || sq.type === 'bus' || sq.type === 'util') {
+        const st = G.props[sqId];
+        let ownerInfo = { bg: '#f3f4f6', color: '#374151', text: 'Chưa có chủ (Ngân hàng giữ)' };
+        if (st.owner !== null) {
+          const owner = G.players[st.owner];
+          const extra = st.mortgaged ? ' • ĐANG CẦM CỐ' : (st.houses === 5 ? ' • 1 Khách Sạn' : (st.houses > 0 ? ` • ${st.houses} Nhà` : ''));
+          ownerInfo = { bg: owner.bg, color: owner.color, text: `Chủ sở hữu: ${owner.name}${extra}` };
+        }
+        showModal(
+          `Bằng Khoán: ${sq.name}`,
+          `
+            <div class="max-w-xs mx-auto">
+              ${renderDeedCardHTML(sq, st.mortgaged, ownerInfo)}
+            </div>
+            <p class="text-xs text-center text-[var(--muted-foreground,#64748b)]">Bấm vào tấm Bằng Khoán để lật xem mặt trước / mặt cầm cố!</p>
+          `,
+          `<button onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đóng</button>`
+        );
+      } else {
+        const infoMap = {
+          go: 'Mỗi lần đi ngang hoặc dừng tại ô BẮT ĐẦU, người chơi nhận lương $200 từ Ngân Hàng.',
+          jail: 'Nếu đi bình thường trúng ô này là Thăm Tù (không bị phạt). Nếu bị bắt vào tù, phải tung số đôi trong 3 lượt, dùng thẻ Tự Do Ra Tù, hoặc đóng phạt $50.',
+          park: 'Bãi Đậu Xe Miễn Phí – nơi nghỉ ngơi an toàn, không thưởng không phạt.',
+          gojail: 'Đi thẳng tới ô Ở Tù ngay lập tức, không được đi ngang ô Bắt Đầu và không lãnh lương $200.',
+          chance: 'Rút 1 lá từ xấp 16 thẻ Cơ Hội màu đỏ và thực hiện theo hướng dẫn.',
+          chest: 'Rút 1 lá từ xấp 16 thẻ Khí Vận màu vàng và thực hiện theo hướng dẫn.',
+          tax: sq.flexible ? 'Đóng Thuế Thu Nhập: chọn nộp $200 hoặc 10% tổng giá trị tài sản.' : 'Đóng Thuế Đặc Biệt: nộp cố định $100 cho Ngân Hàng.'
+        };
+        showModal(
+          sq.name,
+          `<p class="text-sm leading-relaxed text-[var(--foreground,#0f172a)]">${infoMap[sq.type]}</p>`,
+          `<button onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đóng</button>`
+        );
+      }
+    }
+
+    function openPortfolioModal() {
+      const pl = currentPlayer();
+      if (!pl || pl.isAI) {
+        showModal('Quản lý Tài sản', `<p class="text-xs text-[var(--muted-foreground,#64748b)]">Đợi đến lượt người chơi để quản lý đất đai, xây nhà hoặc cầm cố.</p>`, `<button onclick="closeModal()" class="px-3 py-1.5 rounded text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đóng</button>`);
+        return;
+      }
+      const owned = BOARD.filter(s => G.props[s.id] && G.props[s.id].owner === pl.id);
+      if (owned.length === 0) {
+        showModal(`Tài sản của ${pl.name}`, `<p class="text-xs text-[var(--muted-foreground,#64748b)]">Bạn chưa sở hữu Bằng Khoán nào. Hãy tung xúc xắc và mua đất trên bàn cờ!</p>`, `<button onclick="closeModal()" class="px-3 py-1.5 rounded text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đóng</button>`);
+        return;
+      }
+
+      const rows = owned.map(sq => {
+        const st = G.props[sq.id];
+        const grp = GROUPS[sq.group];
+        const buildCheck = canBuildOn(pl.id, sq.id);
+        const canSell = canSellHouseOn(pl.id, sq.id);
+        const canMort = canMortgage(pl.id, sq.id);
+        const unmortCost = Math.ceil(sq.mortgage * 1.1);
+        const statusTxt = st.mortgaged
+          ? '<span class="text-red-500 font-bold">Đang cầm cố</span>'
+          : (st.houses === 5 ? '🏨 1 Khách Sạn' : (st.houses > 0 ? `🏠 ${st.houses} Nhà` : 'Đất trống'));
+
+        return `
+          <div class="p-2.5 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3 h-8 rounded-xs shrink-0" style="background:${grp.color};"></span>
+              <div class="min-w-0">
+                <div class="font-extrabold truncate">${sq.name}</div>
+                <div class="text-[11px] text-[var(--muted-foreground,#64748b)]">${statusTxt} • Cầm cố: $${sq.mortgage}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${sq.type === 'prop' ? `
+                <button onclick="buildOn(${pl.id},${sq.id});openPortfolioModal();" ${buildCheck.ok ? '' : 'disabled'} title="${buildCheck.ok ? 'Xây công trình' : buildCheck.reason}" class="px-2 py-1 rounded font-bold bg-emerald-600 text-white disabled:opacity-35 cursor-pointer">
+                  ${buildCheck.willBeHotel ? '+KS' : '+Nhà'} ($${sq.houseCost})
+                </button>
+                <button onclick="sellHouseOn(${pl.id},${sq.id});openPortfolioModal();" ${canSell ? '' : 'disabled'} class="px-2 py-1 rounded font-bold bg-amber-600 text-white disabled:opacity-35 cursor-pointer">
+                  Bán (+$${Math.floor(sq.houseCost/2)})
+                </button>
+              ` : ''}
+              ${st.mortgaged ? `
+                <button onclick="unmortgageProp(${pl.id},${sq.id});openPortfolioModal();" ${pl.cash >= unmortCost ? '' : 'disabled'} class="px-2 py-1 rounded font-bold bg-sky-600 text-white disabled:opacity-35 cursor-pointer">
+                  Chuộc ($${unmortCost})
+                </button>
+              ` : `
+                <button onclick="mortgageProp(${pl.id},${sq.id});openPortfolioModal();" ${canMort ? '' : 'disabled'} class="px-2 py-1 rounded font-bold bg-zinc-700 text-white disabled:opacity-35 cursor-pointer">
+                  Cầm cố (+$${sq.mortgage})
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      showModal(
+        `Xây Nhà & Cầm Cố – ${pl.name} (${fmt$(pl.cash)})`,
+        `<div class="space-y-2">${rows}</div>`,
+        `<button onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">Xong</button>`
+      );
+    }
+
+    function openWalletModal() {
+      const pl = currentPlayer();
+      const parts = breakdownCash(pl.cash);
+      const billsHTML = parts.length
+        ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${parts.map(p => renderBillHTML(BILLS.find(b => b.value === p.value), p.count)).join('')}</div>`
+        : `<p class="text-xs text-[var(--muted-foreground,#64748b)]">Ví hiện tại không còn tiền mặt.</p>`;
+
+      showModal(
+        `Ví Tiền Vĩnh Phát – ${pl.name} (${fmt$(pl.cash)})`,
+        `
+          <p class="text-xs text-[var(--muted-foreground,#64748b)]">Quy đổi số dư hiện tại ra đúng 9 mệnh giá tiền giấy Vĩnh Phát:</p>
+          ${billsHTML}
+        `,
+        `<button onclick="closeModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Đóng</button>`
+      );
+    }
+
+    function openSetupModal() {
+      showModal(
+        'Cài Đặt Ván Cờ Tỷ Phú Mới',
+        `
+          <div class="space-y-3 text-xs">
+            <div class="space-y-1">
+              <label class="font-bold block">Chế độ luật chơi</label>
+              <select id="cfg-mode" class="w-full p-2 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)]">
+                <option value="childhood" ${G.mode === 'childhood' ? 'selected' : ''}>Luật Tuổi Thơ VN (Mua đất là xây nhà được ngay, 3 nhà → 1 KS)</option>
+                <option value="classic" ${G.mode === 'classic' ? 'selected' : ''}>Luật Chuẩn Vĩnh Phát / Monopoly (Đủ bộ màu mới xây, 4 nhà → 1 KS)</option>
+                <option value="fast" ${G.mode === 'fast' ? 'selected' : ''}>Ván Cờ Nhanh (Chia sẵn 3 Bằng Khoán/người, 3 nhà → 1 KS, 1 người phá sản là kết thúc)</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="font-bold block">Vốn khởi đầu mỗi người</label>
+              <select id="cfg-cash" class="w-full p-2 rounded-lg border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)]">
+                <option value="1500" selected>$1,500 (Chuẩn Vĩnh Phát)</option>
+                <option value="2000">$2,000 (Vốn lớn nhanh giàu)</option>
+                <option value="3000">$3,000 (Đại gia)</option>
+              </select>
+            </div>
+            <div class="space-y-1.5">
+              <label class="font-bold block">Người chơi (2 đến 4 người)</label>
+              <div class="space-y-2">
+                ${[
+                  { name: 'Bạn (Hugo Đỏ)', type: 'human', color: '#ef4444' },
+                  { name: 'Máy 1 (Xanh Dương)', type: 'ai', color: '#2563eb' },
+                  { name: 'Máy 2 (Xanh Lá)', type: 'ai', color: '#16a34a' },
+                  { name: 'Máy 3 (Vàng Cam)', type: 'ai', color: '#d97706' }
+                ].map((def, i) => `
+                  <div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full shrink-0" style="background:${def.color};"></span>
+                    <input id="cfg-name-${i}" type="text" value="${def.name}" class="flex-1 px-2 py-1.5 rounded border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)]" />
+                    <select id="cfg-type-${i}" class="px-2 py-1.5 rounded border border-[var(--border,#cbd5e1)] bg-[var(--content,#f1f5f9)] text-[var(--foreground,#0f172a)]">
+                      <option value="human" ${def.type === 'human' ? 'selected' : ''}>Người</option>
+                      <option value="ai" ${def.type === 'ai' ? 'selected' : ''}>Máy (AI)</option>
+                      ${i >= 2 ? '<option value="off">Tắt</option>' : ''}
+                    </select>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `,
+        `
+          <button onclick="closeModal()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)] cursor-pointer">Hủy</button>
+          <button onclick="applySetupAndStart()" class="px-4 py-2 rounded-lg text-xs font-extrabold bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] cursor-pointer">Bắt Đầu Chơi Ngay</button>
+        `
+      );
+    }
+
+    function applySetupAndStart() {
+      const mode = document.getElementById('cfg-mode').value;
+      const startCash = Number(document.getElementById('cfg-cash').value) || 1500;
+      const players = [];
+      for (let i = 0; i < 4; i++) {
+        const type = document.getElementById(`cfg-type-${i}`).value;
+        if (type === 'off') continue;
+        const name = document.getElementById(`cfg-name-${i}`).value.trim() || `Người chơi ${i + 1}`;
+        players.push({ name, isAI: type === 'ai' });
+      }
+      if (players.length < 2) return;
+      closeModal();
+      initGame({ mode, startCash, players });
+    }
+
+    // =========================================================================
+    // 8. GALLERIES: 28 DEEDS + 9 CURRENCY BILLS + 32 CHANCE/CHEST CARDS
+    // =========================================================================
+
+    let currentDeedFilter = 'all';
+    let allDeedsFlipped = false;
+
+    function buildDeedsGallery() {
+      const filtersEl = document.getElementById('deed-filters');
+      const filterOpts = [
+        { key: 'all', label: 'Tất cả (28)', color: null },
+        ...Object.entries(GROUPS).map(([k, v]) => ({ key: k, label: v.name, color: v.color }))
+      ];
+      filtersEl.innerHTML = filterOpts.map(f => `
+        <button onclick="setDeedFilter('${f.key}')" class="px-2.5 py-1.5 rounded-md text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${currentDeedFilter === f.key ? 'bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)] border-transparent' : 'bg-[var(--card,#ffffff)] text-[var(--foreground,#0f172a)] border-[var(--border,#cbd5e1)]'}">
+          ${f.color ? `<span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${f.color};"></span>` : ''}
+          ${f.label}
+        </button>
+      `).join('');
+
+      const deeds = BOARD
+        .filter(sq => sq.type === 'prop' || sq.type === 'bus' || sq.type === 'util')
+        .filter(sq => currentDeedFilter === 'all' || sq.group === currentDeedFilter)
+        .sort((a, b) => Number(a.deedNo) - Number(b.deedNo));
+
+      document.getElementById('deeds-gallery').innerHTML = deeds
+        .map(sq => renderDeedCardHTML(sq, allDeedsFlipped))
+        .join('');
+    }
+
+    function setDeedFilter(key) {
+      currentDeedFilter = key;
+      buildDeedsGallery();
+    }
+
+    function toggleFlipAllDeeds() {
+      allDeedsFlipped = !allDeedsFlipped;
+      document.getElementById('btn-flip-all').textContent = allDeedsFlipped
+        ? 'Lật tất cả sang mặt Giá Thuê'
+        : 'Lật tất cả sang mặt Cầm Cố';
+      buildDeedsGallery();
+    }
+
+    function buildMoneyAndCardsGallery() {
+      // 9 Bills
+      document.getElementById('bills-gallery').innerHTML = BILLS.map(b => `
+        <div class="space-y-1.5">
+          ${renderBillHTML(b)}
+          <div class="flex items-center justify-between text-xs px-1">
+            <span class="font-bold text-[var(--foreground,#0f172a)]">Tờ mệnh giá $${b.value}</span>
+            <span class="text-[var(--muted-foreground,#64748b)]">${b.label}</span>
+          </div>
+        </div>
+      `).join('');
+
+      renderCashSplitter(1500);
+
+      // 16 Cơ Hội (Red)
+      document.getElementById('chance-gallery').innerHTML = CHANCE_CARDS.map(c => `
+        <div class="rounded-lg p-3.5 flex flex-col justify-between min-h-[126px] shadow-sm" style="background:#dc2626;color:#ffffff;border:2px solid #991b1b;">
+          <div class="flex items-center justify-between text-[11px] font-bold opacity-90">
+            <span>Cơ Hội</span>
+            <span class="font-mono">#${c.no}</span>
+          </div>
+          <div class="my-1.5">
+            <div class="text-sm font-black leading-snug">${c.title}</div>
+            <div class="text-xs opacity-95 mt-0.5 leading-snug">${c.desc}</div>
+          </div>
+        </div>
+      `).join('');
+
+      // 16 Khí Vận (Yellow)
+      document.getElementById('chest-gallery').innerHTML = CHEST_CARDS.map(c => `
+        <div class="rounded-lg p-3.5 flex flex-col justify-between min-h-[126px] shadow-sm" style="background:#facc15;color:#18181b;border:2px solid #ca8a04;">
+          <div class="flex items-center justify-between text-[11px] font-bold opacity-85">
+            <span>Khí Vận</span>
+            <span class="font-mono">#${c.no}</span>
+          </div>
+          <div class="my-1.5">
+            <div class="text-sm font-black leading-snug">${c.title}</div>
+            <div class="text-xs font-medium mt-0.5 leading-snug">${c.desc}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCashSplitter(amount) {
+      const inp = document.getElementById('custom-cash-input');
+      if (inp && Number(inp.value) !== amount) inp.value = amount;
+      const map = {};
+      breakdownCash(amount).forEach(x => { map[x.value] = x.count; });
+      document.getElementById('cash-splitter-output').innerHTML = BILLS.slice().reverse().map(b => {
+        const cnt = map[b.value] || 0;
+        return `
+          <div class="p-2 rounded-lg border text-center transition ${cnt > 0 ? 'border-[var(--primary,#dc2626)] bg-[var(--content,#f1f5f9)]' : 'border-[var(--border,#cbd5e1)] opacity-45'}">
+            <div class="text-xs font-black px-1.5 py-0.5 rounded" style="background:${b.outer};color:#fff;">$${b.value}</div>
+            <div class="text-sm font-black font-mono mt-1 text-[var(--foreground,#0f172a)]">× ${cnt}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB SWITCHING & INITIAL BOOT
+    // =========================================================================
+
+    function switchTab(tab) {
+      ['play', 'deeds', 'money'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--primary,#dc2626)] text-[var(--primary-foreground,#ffffff)]';
+        } else {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-md text-xs font-bold transition cursor-pointer bg-[var(--secondary,#e2e8f0)] text-[var(--secondary-foreground,#1e293b)]';
+        }
+      });
+    }
+
+    // Boot everything on load!
+    buildDeedsGallery();
+    buildMoneyAndCardsGallery();
+    initGame({
+      mode: 'childhood',
+      startCash: 1500,
+      players: [
+        { name: 'Bạn (Hugo Đỏ)', isAI: false },
+        { name: 'Máy 1 (Xanh Dương)', isAI: true },
+        { name: 'Máy 2 (Xanh Lá)', isAI: true },
+        { name: 'Máy 3 (Vàng Cam)', isAI: true }
+      ]
+    });
+  </script>
+</body>
+</html>

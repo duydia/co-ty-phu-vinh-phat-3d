@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#16120f" />
+  <title>Cờ Tỷ Phú Vĩnh Phát 3D – Three.js (Bản Hugo)</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23dc2626'/><text x='16' y='22' text-anchor='middle' font-size='15' font-weight='900' fill='%23fef08a'>VP</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #16120f;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 13px;
+    }
+
+    /* Full-viewport Three.js WebGL canvas */
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Top Floating Bar */
+    .top-bar {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .top-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      background: rgba(24, 20, 17, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    .vp-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: #dc2626;
+      color: #fef08a;
+      border: 2px solid #991b1b;
+      font-weight: 900;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 900; font-size: 13.5px; color: #ffffff; line-height: 1.15; }
+    .brand-sub { font-size: 11px; color: #d6d3d1; }
+    .mode-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(234, 179, 8, 0.2);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Camera Bar bottom-left */
+    .cam-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      background: rgba(24, 20, 17, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 6px 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    .cam-hint {
+      font-size: 11px;
+      color: #a8a29e;
+      padding: 0 6px;
+    }
+    .cam-btn {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e7e5e4;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .cam-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .cam-btn.active {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    /* Floating Right Control HUD */
+    .hud-panel {
+      position: fixed;
+      top: 64px;
+      right: 12px;
+      bottom: 12px;
+      width: 316px;
+      max-width: calc(100vw - 24px);
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-panel.collapsed .hud-collapsible { display: none; }
+    .hud-card {
+      pointer-events: auto;
+      background: rgba(24, 20, 17, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 13px;
+      padding: 11px 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+    .cur-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 8px;
+    }
+    .cur-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cur-dot { width: 14px; height: 14px; border-radius: 999px; border: 2px solid #fff; flex-shrink: 0; }
+    .cur-lbl { font-size: 10.5px; color: #a8a29e; }
+    .cur-name { font-size: 13.5px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cur-cash { font-size: 16px; font-weight: 900; font-family: ui-monospace, monospace; color: #4ade80; }
+
+    .dice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #e7e5e4;
+    }
+    .die-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      background: #faf8f2;
+      color: #18181b;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .double-tag { color: #facc15; font-weight: 900; font-size: 11px; margin-left: 4px; }
+
+    /* Buttons */
+    .btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-block { width: 100%; display: block; }
+    .btn-lg { padding: 10px 12px; font-size: 13.5px; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-primary { background: #dc2626; color: #ffffff; border-color: #ef4444; }
+    .btn-primary:hover:not(:disabled) { background: #b91c1c; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border-color: rgba(255, 255, 255, 0.18); }
+    .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+    .btn-success { background: #16a34a; color: #ffffff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+    .btn-warn { background: #d97706; color: #ffffff; }
+    .btn-danger { background: #991b1b; color: #ffffff; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+    .ai-banner {
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      color: #d6d3d1;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .decision-box, .debt-box {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px;
+      padding: 8px;
+    }
+    .debt-box { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.15); }
+    .debt-title { color: #fca5a5; font-weight: 800; font-size: 12px; margin-bottom: 6px; }
+    .decision-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; }
+
+    .hud-sub-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Players list */
+    .sec-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #a8a29e;
+    }
+    #players-list { display: flex; flex-direction: column; gap: 5px; }
+    .player-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .player-row.is-turn { border-color: #facc15; background: rgba(250, 204, 21, 0.13); }
+    .player-row.is-bankrupt { opacity: 0.4; text-decoration: line-through; }
+    .player-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .player-dot {
+      width: 22px; height: 22px; border-radius: 999px; color: #fff; font-size: 9.5px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .player-meta { min-width: 0; }
+    .player-name { font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player-sub { font-size: 10.5px; color: #a8a29e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .jail-pill { background: #dc2626; color: #fff; font-size: 9.5px; padding: 1px 4px; border-radius: 4px; }
+    .player-right { text-align: right; flex-shrink: 0; }
+    .player-cash { font-size: 12px; font-weight: 900; font-family: ui-monospace, monospace; color: #4ade80; }
+    .player-worth { font-size: 10px; font-family: ui-monospace, monospace; color: #a8a29e; }
+
+    /* Log card */
+    .log-card { flex: 1; min-height: 90px; display: flex; flex-direction: column; overflow: hidden; }
+    #game-log {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 3px;
+    }
+    .log-item {
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: #e7e5e4;
+    }
+
+    /* Hover Tooltip for 3D Squares */
+    #hover-tooltip {
+      position: fixed;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 13, 11, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #ffffff;
+      font-size: 11.5px;
+      pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+    #hover-tooltip span { color: #d6d3d1; font-size: 10.5px; }
+
+    /* Modal Backdrop & Box */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+    }
+    #modal-backdrop.open { display: flex; }
+    #modal-box {
+      background: #1c1917;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    #modal-box.modal-wide { max-width: 980px; }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    #modal-title { font-size: 15px; font-weight: 900; }
+    #modal-close {
+      width: 28px; height: 28px; border-radius: 7px; border: none;
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+    #modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 11px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .modal-hint { text-align: center; font-size: 12px; color: #a8a29e; margin-top: 10px; }
+
+    /* 3D Flippable Title Deed Cards */
+    .deed-scene { perspective: 1000px; cursor: pointer; }
+    .deed-card-inner { position: relative; width: 100%; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); transform-style: preserve-3d; }
+    .deed-scene.flipped .deed-card-inner { transform: rotateY(180deg); }
+    .deed-face {
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: #ffffff; color: #18181b; border: 2px solid #27272a; border-radius: 7px;
+      padding: 9px; display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
+    }
+    .deed-front { position: relative; width: 100%; min-height: 328px; }
+    .deed-back {
+      position: absolute; inset: 0; transform: rotateY(180deg);
+      background: #f4f4f2; border: 2px dashed #52525b;
+      align-items: center; justify-content: space-between; text-align: center; padding: 16px 12px;
+    }
+    .deed-banner { border: 1.5px solid #27272a; border-radius: 4px; padding: 8px 6px 6px; text-align: center; position: relative; }
+    .deed-num { position: absolute; top: 2px; left: 5px; font-size: 10px; font-weight: 800; opacity: 0.9; }
+    .deed-name { font-size: 12px; font-weight: 900; text-transform: uppercase; }
+    .deed-rows { margin: 7px 0; display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; flex: 1; }
+    .deed-row { display: flex; justify-content: space-between; }
+    .deed-row-head { font-weight: 800; border-bottom: 1px solid #e4e4e7; padding-bottom: 3px; }
+    .deed-row-green { color: #047857; }
+    .deed-row-hotel { color: #b91c1c; font-weight: 800; border-bottom: 1px solid #d4d4d8; padding-bottom: 4px; margin-bottom: 2px; }
+    .deed-icon { text-align: center; font-size: 24px; padding: 2px 0; }
+    .deed-note-box { font-size: 10.5px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 4px; padding: 5px; color: #78350f; }
+    .deed-util-text { font-size: 11px; line-height: 1.4; color: #27272a; }
+    .deed-foot { font-size: 10px; font-style: italic; text-align: center; color: #52525b; border-top: 1px solid #e4e4e7; padding-top: 4px; }
+    .deed-owner-badge { margin-top: 5px; font-size: 11px; font-weight: 800; text-align: center; padding: 3px 6px; border-radius: 4px; }
+    .deed-back-title { font-size: 13.5px; font-weight: 900; text-transform: uppercase; }
+    .deed-back-mid { display: flex; flex-direction: column; gap: 6px; }
+    .deed-back-amt { font-size: 16px; font-weight: 900; line-height: 1.3; }
+    .deed-back-sub { font-size: 11px; color: #52525b; font-family: ui-monospace, monospace; }
+    .deed-dot { font-size: 16px; color: #71717a; }
+    .deed-back-foot { font-size: 11px; font-style: italic; color: #3f3f46; }
+
+    /* Banknotes */
+    .vp-bill {
+      position: relative; border-radius: 6px; padding: 6px; aspect-ratio: 2.18 / 1;
+      display: flex; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); user-select: none;
+    }
+    .vp-bill-inner {
+      flex: 1; border-radius: 4px; border: 2px double currentColor; position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 5px 10px;
+    }
+    .vp-bill-corner { position: absolute; width: 9px; height: 9px; border: 2px solid currentColor; opacity: 0.65; }
+    .vp-bill-tl { top: 3px; left: 3px; border-right: none; border-bottom: none; }
+    .vp-bill-tr { top: 3px; right: 3px; border-left: none; border-bottom: none; }
+    .vp-bill-bl { bottom: 3px; left: 3px; border-right: none; border-top: none; }
+    .vp-bill-br { bottom: 3px; right: 3px; border-left: none; border-top: none; }
+    .vp-bill-top { width: 100%; display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; opacity: 0.85; }
+    .vp-bill-title { font-size: 12px; font-weight: 900; }
+    .vp-bang { color: #dc2626; font-style: italic; }
+    .vp-bill-val { font-size: 28px; font-weight: 900; line-height: 1; margin-top: 2px; }
+    .vp-bill-count { position: absolute; bottom: 5px; right: 7px; padding: 1px 6px; border-radius: 4px; background: rgba(0, 0, 0, 0.8); color: #fff; font-size: 10.5px; font-family: ui-monospace, monospace; font-weight: 800; }
+
+    /* Grids inside wide modals */
+    .filter-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active { background: #dc2626; border-color: #ef4444; }
+    .chip-dot { width: 9px; height: 9px; border-radius: 999px; }
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+    .bill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 9px; }
+    .section-block { margin-bottom: 18px; }
+    .sec-h { font-size: 13.5px; font-weight: 900; margin-bottom: 9px; color: #fde047; }
+    .ref-card { border-radius: 8px; padding: 10px; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; }
+    .ref-red { background: #dc2626; color: #ffffff; border: 2px solid #991b1b; }
+    .ref-yellow { background: #facc15; color: #18181b; border: 2px solid #ca8a04; }
+    .ref-card-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 800; opacity: 0.9; }
+    .ref-card-title { font-size: 13px; font-weight: 900; margin-top: 4px; }
+    .ref-card-desc { font-size: 11.5px; margin-top: 3px; line-height: 1.35; }
+
+    /* Drawn card popup */
+    .drawn-card { border-radius: 12px; padding: 18px; }
+    .drawn-card-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 900; opacity: 0.9; margin-bottom: 8px; }
+    .drawn-card-title { font-size: 19px; font-weight: 900; margin-bottom: 6px; }
+    .drawn-card-desc { font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+
+    /* Portfolio & Setup form */
+    .port-list { display: flex; flex-direction: column; gap: 7px; }
+    .port-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .port-left { display: flex; align-items: center; gap: 8px; }
+    .port-bar { width: 8px; height: 30px; border-radius: 3px; }
+    .port-name { font-size: 12.5px; font-weight: 800; }
+    .port-sub { font-size: 11px; color: #a8a29e; }
+    .port-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .setup-form { display: flex; flex-direction: column; gap: 9px; }
+    .field-lbl { font-size: 12px; font-weight: 800; color: #fde047; }
+    .field-ctrl { width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: #292524; color: #f8fafc; font-size: 12.5px; }
+    .setup-players { display: flex; flex-direction: column; gap: 7px; }
+    .setup-prow { display: flex; align-items: center; gap: 8px; }
+    .setup-dot { width: 14px; height: 14px; border-radius: 999px; flex-shrink: 0; }
+
+    /* Winner modal */
+    .win-box { text-align: center; padding: 8px 0; }
+    .win-crown { font-size: 40px; }
+    .win-name { font-size: 20px; font-weight: 900; margin-top: 4px; }
+    .win-sub { font-size: 13px; color: #d6d3d1; margin: 4px 0 12px; }
+    .win-list { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+    .win-row { display: flex; justify-content: space-between; padding: 7px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); font-size: 12.5px; }
+
+    .mobile-only { display: none; }
+    .drawer-toggle-btn {
+      width: 100%;
+      margin-bottom: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e7e5e4;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ==================== IPHONE & MOBILE PORTRAIT (<= 768px) ==================== */
+    @media (max-width: 768px) {
+      .hide-sm { display: none !important; }
+      .mobile-only { display: inline-flex; align-items: center; justify-content: center; }
+
+      .top-bar {
+        top: max(8px, env(safe-area-inset-top));
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .top-group {
+        padding: 5px 7px;
+        border-radius: 11px;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      .vp-badge { width: 26px; height: 26px; font-size: 11px; }
+      .brand-title { font-size: 12.5px; white-space: nowrap; }
+      .brand-sub, .mode-pill { display: none; }
+      .top-group .btn {
+        padding: 6px 8px;
+        min-height: 34px;
+        font-size: 11.5px;
+        white-space: nowrap;
+      }
+
+      /* Compact camera pill bar cleanly tucked under top bar */
+      .cam-bar {
+        top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+        bottom: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 4px 6px;
+        gap: 4px;
+        border-radius: 999px;
+        max-width: calc(100vw - 16px);
+        flex-wrap: nowrap;
+      }
+      .cam-btn {
+        padding: 5px 9px;
+        font-size: 11px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .cam-hint { display: none; }
+
+      /* Thumb-zone bottom dock: main turn controls pinned at very bottom, drawer expands UPWARD */
+      .hud-panel {
+        top: auto;
+        left: max(8px, env(safe-area-inset-left));
+        right: max(8px, env(safe-area-inset-right));
+        bottom: max(8px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        max-height: 68dvh;
+        flex-direction: column-reverse;
+        gap: 6px;
+      }
+      .hud-card {
+        padding: 9px 10px;
+        border-radius: 14px;
+      }
+      .cur-header { padding-bottom: 6px; margin-bottom: 6px; }
+      .cur-name { font-size: 13px; }
+      .cur-cash { font-size: 15px; }
+      .dice-bar { padding: 5px 8px; margin-bottom: 7px; font-size: 11.5px; }
+
+      /* Apple HIG 44px+ comfortable thumb tap targets */
+      .btn-lg { min-height: 46px; font-size: 14px; border-radius: 10px; }
+      #action-area .btn { min-height: 42px; font-size: 13px; }
+      .hud-sub-actions { margin-top: 7px; padding-top: 7px; }
+      .hud-sub-actions .btn { min-height: 38px; font-size: 11.5px; padding: 6px 8px; }
+      .log-card { max-height: 125px; }
+      #game-log { -webkit-overflow-scrolling: touch; }
+
+      /* Native iOS bottom-sheet modals */
+      #modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      #modal-box, #modal-box.modal-wide {
+        max-width: 100%;
+        width: 100%;
+        max-height: 88dvh;
+        border-radius: 18px 18px 0 0;
+        border-bottom: none;
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      #modal-body {
+        padding: 12px 14px;
+        -webkit-overflow-scrolling: touch;
+      }
+      #modal-footer {
+        padding: 10px 14px;
+      }
+      #modal-footer .btn { min-height: 42px; flex: 1; }
+
+      /* Prevent iOS Safari input auto-zoom (must be >= 16px) */
+      .field-ctrl { font-size: 16px; padding: 9px 10px; }
+      .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      .bill-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .vp-bill-val { font-size: 22px; }
+      .vp-bill-title { font-size: 10.5px; }
+    }
+
+    /* Compact iPhone Landscape (e.g. 844x390) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .cam-bar {
+        top: auto;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: max(8px, env(safe-area-inset-left));
+        transform: none;
+      }
+      .hud-panel {
+        top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+        bottom: max(6px, env(safe-area-inset-bottom));
+        right: max(8px, env(safe-area-inset-right));
+        left: auto;
+        width: 268px;
+        max-height: none;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fullscreen Three.js WebGL Stage -->
+  <div id="canvas-host"></div>
+
+  <!-- 3D Tile Hover Tooltip -->
+  <div id="hover-tooltip"></div>
+
+  <!-- Top Navigation & Reference Bar -->
+  <header class="top-bar">
+    <div class="top-group">
+      <div class="vp-badge">VP</div>
+      <div>
+        <div class="brand-title">Cờ Tỷ Phú <span class="hide-sm">Vĩnh Phát </span>3D</div>
+        <div class="brand-sub">Bản Hugo • 40 ô Sài Gòn • Xúc xắc &amp; Nhà 3D</div>
+      </div>
+      <span id="mode-pill" class="mode-pill">Luật Tuổi Thơ VN</span>
+    </div>
+
+    <div class="top-group">
+      <button class="btn btn-secondary" onclick="window._app.openDeedsCatalogModal()">📜<span class="hide-sm"> 28</span> Đất</button>
+      <button class="btn btn-secondary" onclick="window._app.openMoneyAndCardsModal('bills')">💵<span class="hide-sm"> 9 Tiền &amp; 32 Thẻ</span><span class="mobile-only"> Tiền</span></button>
+      <button id="btn-sound" class="btn btn-secondary" onclick="window._app.toggleSoundBtn()" aria-label="Âm thanh">🔊<span class="hide-sm"> Âm thanh</span></button>
+      <button class="btn btn-primary" onclick="window._app.openSetupModal()">⚙️<span class="hide-sm"> Ván Mới</span></button>
+      <button class="btn btn-secondary hide-sm" onclick="window._app.toggleHud()" title="Ẩn/hiện bảng điều khiển">Ẩn/Hiện HUD</button>
+    </div>
+  </header>
+
+  <!-- Camera Angle Presets -->
+  <div class="cam-bar">
+    <button class="cam-btn active" data-cam="iso" onclick="window._app.setCam('iso')"><span class="hide-sm">Toàn cảnh </span>3D</button>
+    <button class="cam-btn" data-cam="top" onclick="window._app.setCam('top')"><span class="hide-sm">Nhìn từ </span>Trên</button>
+    <button class="cam-btn" data-cam="low" onclick="window._app.setCam('low')"><span class="hide-sm">Góc </span>Bàn</button>
+    <button class="cam-btn" data-cam="follow" onclick="window._app.setCam('follow')"><span class="hide-sm">Theo </span>Quân</button>
+    <span class="cam-hint">Kéo chuột xoay 360° • Cuộn để thu phóng • Bấm vào ô đất xem Bằng Khoán</span>
+  </div>
+
+  <!-- Floating Game Control HUD (Right on Desktop, Thumb-Zone Bottom Dock on iPhone) -->
+  <aside id="hud-panel" class="hud-panel">
+    <div class="hud-card">
+      <button id="btn-mobile-drawer" class="drawer-toggle-btn mobile-only" onclick="window._app.toggleHud()">👥 Bảng &amp; Nhật ký ▲</button>
+      <div class="cur-header">
+        <div class="cur-left">
+          <span id="cur-dot" class="cur-dot"></span>
+          <div style="min-width:0;">
+            <div class="cur-lbl">Đang tới lượt</div>
+            <div id="cur-name" class="cur-name">—</div>
+          </div>
+        </div>
+        <div id="cur-cash" class="cur-cash">$1,500</div>
+      </div>
+
+      <div class="dice-bar">
+        <span>Xúc xắc 3D:</span>
+        <span id="dice-readout">Sẵn sàng tung!</span>
+      </div>
+
+      <div id="action-area"></div>
+
+      <div class="hud-sub-actions">
+        <button class="btn btn-secondary" onclick="window._app.openPortfolioModal()">🏠 Xây / Cầm cố</button>
+        <button class="btn btn-secondary" onclick="window._app.openMoneyAndCardsModal('bills')">💵 Ví Vĩnh Phát</button>
+      </div>
+    </div>
+
+    <div class="hud-card hud-collapsible">
+      <div class="sec-title-row">
+        <span>Người chơi</span>
+        <span id="round-badge">Vòng 1</span>
+      </div>
+      <div id="players-list"></div>
+    </div>
+
+    <div class="hud-card log-card hud-collapsible">
+      <div class="sec-title-row"><span>Diễn biến ván cờ</span></div>
+      <div id="game-log"></div>
+    </div>
+  </aside>
+
+  <!-- Modal System -->
+  <div id="modal-backdrop">
+    <div id="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-title">Tiêu đề</h3>
+        <button id="modal-close" onclick="window._app.closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+      <div id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- BUNDLED THREE.JS + GAME ENGINE INJECTED BELOW -->
+  <script>/*__INLINE_BUNDLE__*/</script>
+</body>
+</html>
