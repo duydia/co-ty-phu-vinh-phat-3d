@@ -3,8 +3,8 @@
 Tái hiện trọn vẹn bộ **Cờ Tỷ Phú cổ điển Vĩnh Phát – bản Hugo** (*"Ai mà tài thế • Ai may mắn thế • Tỷ Phú?"*) gắn liền với tuổi thơ thế hệ 8x–9x–2000s tại Việt Nam, dựng hoàn chỉnh trên nền **HTML5 + Three.js** và tối ưu chơi mượt trên **iPhone / điện thoại** cũng như máy tính.
 
 ## Trải nghiệm trực tuyến (GitHub Pages)
-- **Chơi ngay bản 3D Three.js (Tối ưu iPhone & Desktop):** https://duydia.github.io/co-ty-phu-vinh-phat-3d/
-- **Chơi bản 2D & In A4 (28 Bằng Khoán 2 mặt + 9 Tờ Tiền + 32 Thẻ Bài):** https://duydia.github.io/co-ty-phu-vinh-phat-3d/2d.html
+- **Chơi ngay bản 3D Three.js (Tối ưu iPhone & Desktop):** https://duydia.com/co-ty-phu-vinh-phat-3d/
+- **Chơi bản 2D & In A4 (28 Bằng Khoán 2 mặt + 9 Tờ Tiền + 32 Thẻ Bài):** https://duydia.com/co-ty-phu-vinh-phat-3d/2d.html
 - **Cẩm nang & Danh sách chi tiết bộ cờ:** [docs/co_ty_phu_vinh_phat_hugo.md](./docs/co_ty_phu_vinh_phat_hugo.md)
 
 ## Điểm nổi bật
